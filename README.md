@@ -1,0 +1,61 @@
+# くくダンジョンRPG
+
+小学2年・算数（九九）の学習RPG。段ごとにダンジョンを選び、九九の問題に答えてモンスター／ボスと戦う。
+あがりみち・さがりみち・めいろ・ボスのへや・ぜんりょくチャレンジの5コース、宝箱から装備を集める育成、
+紋章コレクション、九九表ドロワー、誤選択が続いたときの「たしかめストップ」を備える。
+
+- 公開URL: https://yggdrasilw-spec.github.io/kuku-dungeon-rpg/
+- 本体は `index.html` 1ファイル＋ `assets/` の画像素材。外部通信なし、進捗は localStorage に保存。
+- Chromebook（16:9・横長）・タッチ操作を想定。スクロールなしの1画面構成。
+
+## 素材の出典
+
+画像素材はすべて **Gemini で生成**したものを、分割・リネーム・WebP最適化（背景1280px／キャラ512px／
+アイテム384px目安、透過保持、合計約5.3MiB）して `assets/` にカテゴリ別に収録している。
+原寸素材と対応表は制作者の作業領域（`kuku-rpg-assets/mapping.md`）に保管。
+
+未使用の extra 素材: `extra/button_*.webp`（12点）はシート分割がずれていて1枚に複数ボタンが
+混入しているため使っていない（ボタンはCSS）。`extra/speech_bubble_1/2/4`、`extra/ui_frame_mondai`、
+`emblem/emblem_empty`（1のだん派生のため未クリア表示は段別紋章のグレースケールで代替）、
+1のだんアイテムのシート版（単体版 `item_*1_alt` を使用）も未使用だが、素材として同梱している。
+
+## 不足分スロット（後から差し込む方法）
+
+以下の素材は生成待ちで、コード側にスロットを用意してある。差し込み手順は
+**ファイルを所定のパスに置く → `python3 tools/update-optional-manifest.py` を実行 →
+`assets/optional-manifest.json` ごと commit / push** の3手で、次回読み込みから自動で有効になる。
+ファイルが無い間は代替表示（静止画・SVG・絵文字）のまま壊れず、画像404のコンソールエラーも出ない。
+（存在確認を画像リクエストで行うと404がコンソールエラーになるため、マニフェスト方式にしている。
+将来 GitHub トークンに workflow スコープを付与できれば、push 時に Actions でマニフェストを
+自動再生成して「置いて push するだけ」にできる。）
+
+| 置き場所 | 用途 | 無い間の代替 |
+|---|---|---|
+| `assets/hero/hero_overlay_cape_red.webp` | お守りLv1〜2のマント重ね絵 | なし（全身絵のみ） |
+| `assets/hero/hero_overlay_cape_gold.webp` | お守りLv3以上の金マント重ね絵 | そうび合計Lv12以上で金装備全身絵 |
+| `assets/hero/hero_overlay_magic_ring.webp` | まほう石Lv3以上の背後魔法陣 | なし |
+| `assets/hero/hero_overlay_gem.webp` | まほう石Lv1以上の胸・盾の宝石 | なし |
+| `assets/hero/hero_weapon_magic.webp` | ぶきLv3〜4の属性魔剣（待機ポーズ） | 段別武器差分 `hero_weapon_dan{段}` |
+| `assets/fairy/fairy_think.webp` | 妖精の考えるポーズ（誤答・たしかめ） | `fairy_idle` |
+| `assets/ui/ui_icon_flame.webp` | 炎アイコン（ぜんりょく） | 絵文字 🔥 |
+| `assets/ui/ui_icon_chart.webp` | グラフアイコン（実力よそく） | 絵文字 📊 |
+| `assets/ui/ui_icon_map.webp` | 地図アイコン（コース選択） | 絵文字 🗺️ |
+| `assets/fx/fx_slash_cross.webp` | ひらめき十字斬撃シート | `fx_slash_single` 静止画を回転・拡大 |
+| `assets/fx/fx_sparkle.webp` | キラキラ（報酬・ひらめき） | `fx_heal_single` |
+| `assets/fx/fx_confetti.webp` | 紙吹雪（クリア） | バナー＋背景の紙吹雪 |
+| `assets/fx/fx_chest_glow.webp` | 宝箱の光（開封） | `fx_heal_single` の発光 |
+| `assets/fx/fx_slash.webp` ほかエフェクトシート11点 | 斬撃・魔法弾・命中・爆発・煙・回復・レベルアップ・オーラ・正解リング・不正解煙・ボス登場・ダメージ星 | 各静止画（`*_single`）を拡大・回転・発光 |
+| `assets/anim/anim_hero_idle.webp` | 主人公待機アニメシート | 静止画＋CSSの膨らみ |
+| `assets/anim/anim_hero_walk.webp` | 主人公歩行シート | `hero_walk` 静止画 |
+| `assets/anim/anim_hero_attack.webp` | 主人公攻撃シート | `hero_attack` 静止画 |
+| `assets/anim/anim_fairy_float.webp` | 妖精浮遊シート | 静止画＋CSSの膨らみ |
+
+スプライトシートは横1列（縦長シートは縦1列）を想定し、フレーム数は画像の縦横比から自動判定する。
+重ね絵（overlay）は `hero_idle` と同じ位置合わせの透過画像を想定し、そのまま重ねて表示する。
+
+## 開発メモ
+
+- 検証: `NODE_PATH=<playwrightのあるnode_modules> node verify/verify.cjs`
+  （headless Chromium 1280×720、全画面遷移・バトル・たしかめストップ・宝箱・ボスクリア、
+  コンソールエラー／画像404／スクロールなしを確認。スクリーンショットは `verify/*.png`）
+- セーブキー `kuku_dungeon_rpg_v1`（SVGモック版と共通。同じオリジンでは進捗を引き継ぐ）
