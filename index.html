@@ -590,9 +590,9 @@
       drop-shadow(0 0 10px var(--attr-glow, #a7f3d0)); }
     /* 武器の進化ランク演出: ★1弱い発光 / ★2発光+粒子 / ★3オーラ+粒子多め。
        刀身の形状変化は全身絵では作れないため、光の強さで段階を表す */
-    .hero-stack.rank1 .layer-base, .hero-stack.rank1 .sprite-fx { filter: drop-shadow(0 0 5px var(--attr, #10b981)); }
-    .hero-stack.rank2 .layer-base, .hero-stack.rank2 .sprite-fx { filter: brightness(1.05) drop-shadow(0 0 10px var(--attr, #10b981)); }
-    .hero-stack.rank3 .layer-base, .hero-stack.rank3 .sprite-fx { filter: brightness(1.08) saturate(1.12)
+    .hero-stack.rank1 .layer-base { filter: drop-shadow(0 0 5px var(--attr, #10b981)); }
+    .hero-stack.rank2 .layer-base { filter: brightness(1.05) drop-shadow(0 0 10px var(--attr, #10b981)); }
+    .hero-stack.rank3 .layer-base { filter: brightness(1.08) saturate(1.12)
       drop-shadow(0 0 16px var(--attr-glow, #a7f3d0)) drop-shadow(0 0 6px var(--attr, #10b981)); }
     .hero-particle { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none;
       background: radial-gradient(circle, #fff 0%, var(--attr-glow, #a7f3d0) 45%, transparent 72%);
@@ -1108,7 +1108,8 @@
       anim_hero_idle:         "assets/anim/anim_hero_idle.webp",
       anim_hero_walk:         "assets/anim/anim_hero_walk.webp",
       anim_hero_attack:       "assets/anim/anim_hero_attack.webp",
-      // 段別攻撃シート（その段の武器・装備姿で振る。届くまでは装備絵＋踏み込みで代替）
+      // 段別攻撃シート＝本体レイヤー（その段の武器のみ。マント等は描かない）。
+      // 届くまでは装備絵＋踏み込みで代替する。
       anim_hero_attack_dan1:  "assets/anim/anim_hero_attack_dan1.webp",
       anim_hero_attack_dan2:  "assets/anim/anim_hero_attack_dan2.webp",
       anim_hero_attack_dan3:  "assets/anim/anim_hero_attack_dan3.webp",
@@ -1118,6 +1119,29 @@
       anim_hero_attack_dan7:  "assets/anim/anim_hero_attack_dan7.webp",
       anim_hero_attack_dan8:  "assets/anim/anim_hero_attack_dan8.webp",
       anim_hero_attack_dan9:  "assets/anim/anim_hero_attack_dan9.webp",
+      // マント攻撃シート＝マントレイヤー（本体と同期再生。前後2枚）。
+      // 属性マントは赤で生成された1組を tools/recolor-cape-gem.py で
+      // 段別に色替えした派生シートを置く。金マントは1組のみ。
+      anim_cape_dan1_back:  "assets/anim/anim_cape_dan1_back.webp",
+      anim_cape_dan1_front: "assets/anim/anim_cape_dan1_front.webp",
+      anim_cape_dan2_back:  "assets/anim/anim_cape_dan2_back.webp",
+      anim_cape_dan2_front: "assets/anim/anim_cape_dan2_front.webp",
+      anim_cape_dan3_back:  "assets/anim/anim_cape_dan3_back.webp",
+      anim_cape_dan3_front: "assets/anim/anim_cape_dan3_front.webp",
+      anim_cape_dan4_back:  "assets/anim/anim_cape_dan4_back.webp",
+      anim_cape_dan4_front: "assets/anim/anim_cape_dan4_front.webp",
+      anim_cape_dan5_back:  "assets/anim/anim_cape_dan5_back.webp",
+      anim_cape_dan5_front: "assets/anim/anim_cape_dan5_front.webp",
+      anim_cape_dan6_back:  "assets/anim/anim_cape_dan6_back.webp",
+      anim_cape_dan6_front: "assets/anim/anim_cape_dan6_front.webp",
+      anim_cape_dan7_back:  "assets/anim/anim_cape_dan7_back.webp",
+      anim_cape_dan7_front: "assets/anim/anim_cape_dan7_front.webp",
+      anim_cape_dan8_back:  "assets/anim/anim_cape_dan8_back.webp",
+      anim_cape_dan8_front: "assets/anim/anim_cape_dan8_front.webp",
+      anim_cape_dan9_back:  "assets/anim/anim_cape_dan9_back.webp",
+      anim_cape_dan9_front: "assets/anim/anim_cape_dan9_front.webp",
+      anim_cape_gold_back:  "assets/anim/anim_cape_gold_back.webp",
+      anim_cape_gold_front: "assets/anim/anim_cape_gold_front.webp",
       anim_fairy_float:       "assets/anim/anim_fairy_float.webp"
     };
     const optionalFound = {}; // name -> {path, w, h, frames, vertical}
@@ -1220,20 +1244,27 @@
     }
     // スプライト再生。opts: { once: 1回で最後のフレーム静止, sequence: フレーム順,
     //   persist: バトルタイマーに縛られない, onDone: 終了時 }
+    // el内の .sprite-fx が複数ある場合（攻撃の本体＋マント前後レイヤー）は
+    // 全レイヤーを同じフレーム番号で同期再生する。
     function animateSprite(el, fps, opts) {
-      const sp = el.querySelector ? el.querySelector(".sprite-fx") : null;
+      const layers = el.querySelectorAll ? [...el.querySelectorAll(".sprite-fx")] : [];
+      const sp = layers[0];
       if (!sp) return;
       opts = opts || {};
       const frames = Number(sp.dataset.frames) || 1;
       if (frames <= 1) return;
-      const vertical = sp.dataset.vertical === "1";
       const seq = (opts.sequence && opts.sequence.length) ? opts.sequence : [...Array(frames).keys()];
       const stepMs = 1000 / (fps || 14);
       const schedule = opts.persist ? (fn, ms) => setTimeout(fn, ms) : addBattleTimer;
       let pos = 0;
       const show = idx => {
-        const pct = (idx / (frames - 1)) * 100;
-        sp.style.backgroundPosition = vertical ? `0 ${pct}%` : `${pct}% 0`;
+        layers.forEach(layer => {
+          const lf = Number(layer.dataset.frames) || 1;
+          if (lf <= 1) return;
+          const li = Math.min(idx, lf - 1);
+          const pct = (li / (lf - 1)) * 100;
+          layer.style.backgroundPosition = layer.dataset.vertical === "1" ? `0 ${pct}%` : `${pct}% 0`;
+        });
       };
       show(seq[0]);
       const tick = () => {
@@ -1283,18 +1314,51 @@
       const wRank = equipRank(eq.weapon);
       const stackStyle = `style="--attr:${d.color};--attr-glow:${d.glowColor};"`;
       const rankCls = wRank ? ` rank${wRank}` : "";
-      const sheetHtml = (anim) => {
+      const sheetLayer = (anim, cls) => {
         const size = anim.vertical ? `100% ${anim.frames * 100}%` : `${anim.frames * 100}% 100%`;
-        return `<div class="hero-stack${rankCls}" ${stackStyle}><div class="sprite-fx layer" data-frames="${anim.frames}" data-vertical="${anim.vertical ? 1 : 0}" style="background-image:url('${anim.path}');background-size:${size};background-position:0 0;"></div></div>`;
+        return `<div class="sprite-fx layer ${cls}" data-frames="${anim.frames}" data-vertical="${anim.vertical ? 1 : 0}" style="background-image:url('${anim.path}');background-size:${size};background-position:0 0;"></div>`;
       };
-      // 攻撃は段別攻撃シート（その段の武器・装備姿）が届いたらそれを使う。
-      // 届くまでは装備済み待機絵＋踏み込み＋属性色斬撃で表し、初期装備に戻らない。
+      const sheetHtml = (anim) =>
+        `<div class="hero-stack${rankCls}" ${stackStyle}>${sheetLayer(anim, "layer-base")}</div>`;
+      // 攻撃モーションはレイヤー方式：本体シート（段別武器のみ）＋
+      // マントシート（前後2枚、装備Lvに応じて出し分け）を同期再生する。
+      // 装備込みの1枚絵にすると、Lv不足でも攻撃中だけマントが出てしまうため。
+      // シートが揃うまでは装備済み待機絵＋踏み込み＋属性色斬撃で表し、
+      // 初期装備に戻らない。ペンダント・盾宝石・サークレット・肩当て等の
+      // 小物は攻撃中省略し、魔法の輪・足元魔法陣・粒子はプログラム演出で足す。
       if (pose === "attack") {
         const danSheet = optionalFound[`anim_hero_attack_dan${dan}`];
-        // シートは装備込みの姿なので、その段の武器を入手してから使う
+        // 本体シートはその段の武器を持った姿なので、武器を入手してから使う
         // （1のだんシートは緑魔剣版のためLv3以上。枝の間は装備絵＋踏み込み）
         const sheetReady = dan === 1 ? eq.weapon >= 3 : eq.weapon >= 1;
-        if (danSheet && danSheet.frames > 1 && sheetReady) return sheetHtml(danSheet);
+        if (danSheet && danSheet.frames > 1 && sheetReady) {
+          // 現在の装備段階で必要なマントシートが無い間は、攻撃中だけ
+          // マントが消える不一致を避けるため暫定方式のままにする
+          const capeKey = eq.charm >= 5 ? "anim_cape_gold"
+            : eq.charm >= 3 ? `anim_cape_dan${dan}` : null;
+          const capeBack = capeKey ? optionalFound[`${capeKey}_back`] : null;
+          const capeFront = capeKey ? optionalFound[`${capeKey}_front`] : null;
+          if (!capeKey || (capeBack && capeFront)) {
+            const atk = [];
+            if (capeBack) atk.push(sheetLayer(capeBack, "layer-back"));
+            if (eq.stone >= 5 && optionalFound.hero_overlay_magic_circle)
+              atk.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_magic_circle.path}" alt="" onerror="this.remove()">`);
+            if (eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
+              atk.push(`<img class="layer layer-back${eq.stone >= 5 && !optionalFound.hero_overlay_magic_circle ? " layer-ring-strong" : ""}" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
+            atk.push(sheetLayer(danSheet, "layer-base"));
+            if (capeFront) atk.push(sheetLayer(capeFront, "layer-front"));
+            if (wRank >= 2) {
+              const spots = [[72, 16, 15], [86, 34, 12], [62, 6, 11], [90, 54, 14], [56, 24, 10]];
+              const n = wRank >= 3 ? spots.length : 3;
+              for (let i = 0; i < n; i++) {
+                const [x, y, s] = spots[i];
+                const size = wRank >= 3 ? s + 5 : s;
+                atk.push(`<span class="hero-particle" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;animation-delay:${(i * 0.32).toFixed(2)}s;"></span>`);
+              }
+            }
+            return `<div class="hero-stack${rankCls}" ${stackStyle}>${atk.join("")}</div>`;
+          }
+        }
         // 装備が何も無い間だけ従来の攻撃シート（木剣＝初期装備と一致する）
         if (eq.weapon + eq.stone + eq.charm === 0 && optionalFound.anim_hero_attack)
           return sheetHtml(optionalFound.anim_hero_attack);

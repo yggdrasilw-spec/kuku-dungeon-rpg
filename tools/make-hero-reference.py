@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Geminiで段別攻撃シートを生成するための基準画像を合成する。
+"""Geminiで攻撃シートを生成するための基準画像を合成する。
 
-各段の「装備を身に着けた主人公」1枚（1024x1024透過PNG）を作る:
-  属性マント後レイヤー → 魔法の輪 → 段別武器絵の主人公
-  → 属性マント前レイヤー → ペンダント → 盾の属性宝石
-1のだんは緑魔剣版（hero_ref_dan1.png）と枝版（hero_ref_dan1_branch.png）の2枚。
+攻撃モーションはレイヤー方式（本体シート＋マントシートを同期再生し、
+装備Lvに応じてマントレイヤーを出し分ける）。基準画像は3種:
+
+  body/hero_body_dan{段}.png … 本体用。武器のみ装備（マント・ペンダント・
+      魔法の輪・盾宝石なし）の待機絵。1のだんは緑魔剣版。
+  cape/cape_ref_attr.png / cape_ref_gold.png … マント用。属性マント（赤）と
+      金マントの単体絵（デザイン参照）。
+  equipped-full/hero_ref_dan{段}.png … 旧・装備込み合成絵。攻撃シート生成には
+      使わない（装備込みで生成するとLv不足でもマントが出てしまうため）。
+      見た目の参考用に残す。1のだんは緑魔剣版と枝版の2枚。
 
 原寸素材は作業領域 kuku-rpg-assets/assets/ から読む。
 段別武器絵はトリミング済みのため、ゲーム内表示（layer-base-dan）と同じ
 縮小・位置合わせで 1024px 画布に置く。
-出力: ~/workspace/your_files/kuku-rpg-hero-reference/hero_ref_dan{段}.png
+出力: ~/workspace/your_files/kuku-rpg-hero-reference/ 以下と同名ZIP。
 """
 import importlib.util
 import sys
@@ -97,19 +103,72 @@ def compose(dan, base_path, dan_base=True):
     return canvas
 
 
+def compose_body(dan):
+    """本体用基準画像：武器のみ装備、マント等の重ね絵なし。"""
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    if dan == 1:
+        base = Image.open(ORIG / "hero" / "hero_weapon_magic.png").convert("RGBA")
+        canvas.alpha_composite(base.resize((CANVAS, CANVAS), Image.LANCZOS))
+    else:
+        base = Image.open(ORIG / "hero" / f"hero_weapon_dan{dan}.png").convert("RGBA")
+        place_dan_base(canvas, base)
+    return canvas
+
+
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    # 1のだん本命は緑魔剣版。枝版も別ファイルで用意する
+    import zipfile
+    body_dir = OUT / "body"
+    cape_dir = OUT / "cape"
+    full_dir = OUT / "equipped-full"
+    for d in (body_dir, cape_dir, full_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # 本体用（武器のみ）。1のだんは緑魔剣版
+    for dan in range(1, 10):
+        compose_body(dan).save(body_dir / f"hero_body_dan{dan}.png")
+        print(f"body/hero_body_dan{dan}.png")
+
+    # マント用（単体絵。属性は赤のまま＝こちらで段別に色替えする）。
+    # デザインが分かるよう内容範囲を切り出して拡大する（位置合わせの基準は
+    # 本体シート側なので、こちらはデザイン参照専用）。
+    for name, src in (("cape_ref_attr.png", "hero_overlay_cape_red.png"),
+                      ("cape_ref_gold.png", "hero_overlay_cape_gold.png")):
+        cape = Image.open(ORIG / "hero" / src).convert("RGBA")
+        bbox = cape.getchannel("A").getbbox()
+        pad = 24
+        bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
+                min(cape.width, bbox[2] + pad), min(cape.height, bbox[3] + pad))
+        cropped = cape.crop(bbox)
+        canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+        s = min(CANVAS / cropped.width, CANVAS / cropped.height) * 0.92
+        nw, nh = round(cropped.width * s), round(cropped.height * s)
+        canvas.alpha_composite(cropped.resize((nw, nh), Image.LANCZOS),
+                               ((CANVAS - nw) // 2, (CANVAS - nh) // 2))
+        canvas.save(cape_dir / name)
+        print(f"cape/{name}")
+
+    # 旧・装備込み合成絵（参考用。攻撃シート生成には使わない）
     compose(1, ORIG / "hero" / "hero_weapon_magic.png", dan_base=False).save(
-        OUT / "hero_ref_dan1.png")
-    print("hero_ref_dan1.png (緑魔剣)")
+        full_dir / "hero_ref_dan1.png")
+    print("equipped-full/hero_ref_dan1.png (緑魔剣)")
     compose(1, ORIG / "hero" / "hero_weapon_dan1.png").save(
-        OUT / "hero_ref_dan1_branch.png")
-    print("hero_ref_dan1_branch.png (枝)")
+        full_dir / "hero_ref_dan1_branch.png")
+    print("equipped-full/hero_ref_dan1_branch.png (枝)")
     for dan in range(2, 10):
         compose(dan, ORIG / "hero" / f"hero_weapon_dan{dan}.png").save(
-            OUT / f"hero_ref_dan{dan}.png")
-        print(f"hero_ref_dan{dan}.png")
+            full_dir / f"hero_ref_dan{dan}.png")
+        print(f"equipped-full/hero_ref_dan{dan}.png")
+
+    # 旧配置（直下）の基準画像は混同防止のため取り除く
+    for old in OUT.glob("hero_ref_dan*.png"):
+        old.unlink()
+        print(f"removed old {old.name}")
+
+    zip_path = OUT.parent / "kuku-rpg-hero-reference.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(OUT.rglob("*.png")):
+            z.write(p, p.relative_to(OUT))
+    print(f"zip: {zip_path}")
 
 
 if __name__ == "__main__":
