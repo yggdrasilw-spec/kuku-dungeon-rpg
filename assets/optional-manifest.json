@@ -161,6 +161,111 @@
       "h": 256
     },
     {
+      "path": "assets/anim/anim_hero_attack_dan1.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan1_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan1_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan2_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan2_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan3_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan3_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan4_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan4_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan5_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan5_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan6_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan6_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan7_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan7_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan8_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan8_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan9_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_dan9_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_gold_back.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_cape_gold_front.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
       "path": "assets/anim/anim_fairy_float.webp",
       "w": 1024,
       "h": 256
