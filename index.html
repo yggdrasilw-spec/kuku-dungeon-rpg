@@ -486,7 +486,7 @@
     .stop-resume-btn { min-width: 240px; min-height: 48px; }
     .stop-resume-btn:disabled { background: #e2e8f0; color: #64748b; box-shadow: 0 3px 0 #cbd5e1; cursor: default; }
 
-    @media (max-width: 920px) {
+    @media (max-width: 0px) /* ステージ固定のため無効 */ {
       .dungeon-grid { grid-template-columns: repeat(2, 1fr); }
       .prep-layout { grid-template-columns: 1fr; }
       .battle-body { flex-direction: column; }
@@ -499,7 +499,7 @@
       .question-text { font-size: 1.75rem; }
       .choice-btn { font-size: 1.5rem; padding: 12px 8px; }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 0px) /* ステージ固定のため無効 */ {
       .dungeon-grid { grid-template-columns: 1fr; }
     }
   
@@ -624,7 +624,7 @@
     @keyframes glowPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); filter: brightness(1.25); } }
     .stop-fairy { width: 72px; height: 72px; margin: 0 auto -6px; }
     .kuku-table-thumb { width: 100%; height: 58px; object-fit: cover; object-position: center 30%; border-radius: 8px; flex-shrink: 0; }
-    @media (max-width: 920px) {
+    @media (max-width: 0px) /* ステージ固定のため無効 */ {
       .hero-svg-box { width: 132px; height: 132px; }
       .enemy-svg-box, .enemy-svg-box.boss-size { width: 140px; height: 140px; }
       .fairy-unit { width: 56px; height: 56px; }
@@ -667,7 +667,7 @@
     .reward-reveal .reward-item-wrap { width: 52px; height: 52px; }
     .stop-fairy { width: 92px; height: 92px; }
     .prep-fairy { width: 76px; height: 76px; }
-    @media (max-width: 920px) {
+    @media (max-width: 0px) /* ステージ固定のため無効 */ {
       .kuku-panel:not(.open) { display: none; }
       .hero-svg-box { width: 150px; height: 150px; }
       .enemy-svg-box, .enemy-svg-box.boss-size { width: 158px; height: 158px; }
@@ -694,9 +694,27 @@
     .result-banner img.banner-img { height: 64px; }
     .result-heroes { height: 80px; }
     .result-stat-box { padding: 6px 18px; }
+
+    /* === ステージ固定スケーリング（スマホ検証用） ===
+       設計サイズ1280x720を固定し、ビューポートに収まるよう縦横同倍率で
+       transform: scale() して中央配置する。余白はレターボックス。
+       スマホ縦持ちでも全体が見え、横持ちではほぼ全画面になる。 */
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    #stage-wrap {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+    }
+    #stage {
+      width: 1280px; height: 720px; flex: none; position: relative; overflow: hidden;
+      transform-origin: center center;
+    }
+    #app { width: 1280px; height: 720px; min-height: 720px; max-width: none; margin: 0; }
+    .screen { height: 720px; max-height: 720px; min-height: 720px; }
+    #screen-battle { height: 720px; max-height: 720px; }
   </style>
 </head>
 <body>
+  <div id="stage-wrap"><div id="stage">
   <div id="app">
     <!-- ⓪ タイトル画面 -->
     <section id="screen-title" class="screen active">
@@ -897,7 +915,22 @@
       </div>
     </div>
   </div>
+  </div></div>
 
+  <script>
+    // ステージをビューポートに収まるよう同倍率で縮小（拡大も可）して中央配置
+    (function fitStage() {
+      var stage = document.getElementById("stage");
+      function fit() {
+        var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        stage.style.transform = "scale(" + s + ")";
+      }
+      fit();
+      window.addEventListener("resize", fit);
+      window.addEventListener("orientationchange", fit);
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+    })();
+  </script>
   <script>
     /* =========================================================================
        1. マスターデータ・WebP差し替え用アセット設定
