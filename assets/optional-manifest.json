@@ -1,3 +1,144 @@
 {
-  "available": []
+  "available": [
+    {
+      "path": "assets/hero/hero_overlay_cape_red.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_cape_gold.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_magic_ring.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_gem.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_weapon_magic.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/fairy/fairy_think.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/ui/ui_icon_flame.webp",
+      "w": 256,
+      "h": 256
+    },
+    {
+      "path": "assets/ui/ui_icon_chart.webp",
+      "w": 256,
+      "h": 256
+    },
+    {
+      "path": "assets/ui/ui_icon_map.webp",
+      "w": 256,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_slash.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_slash_cross.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_magic_bullet.webp",
+      "w": 1024,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_hit_burst.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_explosion.webp",
+      "w": 2048,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_poofs.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_sparkle.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_heal.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_levelup.webp",
+      "w": 2048,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_aura.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_ring_correct.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_puff_wrong.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_confetti.webp",
+      "w": 2816,
+      "h": 352
+    },
+    {
+      "path": "assets/fx/fx_chest_glow.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/fx/fx_boss_entrance.webp",
+      "w": 2048,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_hero_idle.webp",
+      "w": 1024,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_hero_walk.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_hero_attack.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
+      "path": "assets/anim/anim_fairy_float.webp",
+      "w": 1024,
+      "h": 256
+    }
+  ]
 }

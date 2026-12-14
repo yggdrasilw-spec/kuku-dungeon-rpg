@@ -675,6 +675,25 @@
       .fairy-bubble { left: 74px; width: 150px; height: 88px; }
     }
 
+
+    .result-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+    .result-confetti .sprite-fx, .result-confetti img { width: 100%; height: 100%; object-fit: cover; }
+    .chest-glow .sprite-fx { width: 100%; height: 100%; }
+
+    .forecast-header { gap: 8px; }
+    #forecast-pct { white-space: nowrap; }
+    .fairy-unit { top: 102px; }
+    .fairy-bubble { top: 110px; }
+    .result-heroes { height: 88px; }
+    .reward-reveal .chest-img-wrap { width: 62px; height: 62px; }
+    .reward-reveal img.banner-img-sm { height: 30px; }
+    .reward-reveal .reward-item-wrap { width: 44px; height: 44px; }
+    .levelup-fx { height: 40px !important; width: 96px !important; }
+
+    .chest-card { min-height: 158px; }
+    .result-banner img.banner-img { height: 64px; }
+    .result-heroes { height: 80px; }
+    .result-stat-box { padding: 6px 18px; }
   </style>
 </head>
 <body>
@@ -733,7 +752,7 @@
 
           <div class="forecast-box">
             <div class="forecast-header">
-              <span style="display:inline-flex;align-items:center;gap:6px;"><span id="forecast-title-icon"></span><span>いまの <ruby>実力<rt>じつりょく</rt></ruby>よそく（ぜんぶ九九ひょうあり）</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span id="forecast-title-icon"></span><span>いまの <ruby>実力<rt>じつりょく</rt></ruby>よそく（九九ひょうあり）</span></span>
               <span id="forecast-pct" style="font-size: 1.12rem; color: #b45309;">0%</span>
             </div>
             <div class="forecast-bar-bg"><div id="forecast-bar-fill" class="forecast-bar-fill"></div></div>
@@ -934,12 +953,24 @@
       fetch("assets/optional-manifest.json", { cache: "no-cache" })
         .then(r => (r.ok ? r.json() : null))
         .then(manifest => {
-          const available = new Set((manifest && manifest.available) || []);
-          const jobs = Object.keys(OPTIONAL_ASSETS)
-            .filter(name => available.has(OPTIONAL_ASSETS[name]))
-            .map(name => loadImageInfo(OPTIONAL_ASSETS[name])
-              .then(info => { if (info) optionalFound[name] = { path: OPTIONAL_ASSETS[name], ...info }; }));
-          return Promise.all(jobs).then(() => { if (jobs.length) refreshAssetSlots(); });
+          // マニフェストの寸法だけで判定し、素材自体は使う画面で初めて読み込む
+          const entries = {};
+          ((manifest && manifest.available) || []).forEach(e => {
+            if (typeof e === "string") entries[e] = {};
+            else if (e && e.path) entries[e.path] = e;
+          });
+          let found = 0;
+          Object.keys(OPTIONAL_ASSETS).forEach(name => {
+            const path = OPTIONAL_ASSETS[name];
+            const e = entries[path];
+            if (!e) return;
+            const w = e.w || 512, h = e.h || 512;
+            const vertical = h > w * 1.4;
+            const frames = vertical ? Math.max(1, Math.round(h / w)) : Math.max(1, Math.round(w / h));
+            optionalFound[name] = { path, w, h, frames, vertical };
+            found++;
+          });
+          if (found) refreshAssetSlots();
         })
         .catch(() => {});
     }
@@ -1035,8 +1066,9 @@
       const eq = save.items[dan] || { weapon: 0, stone: 0, charm: 0 };
       if (eq.weapon >= 5) return "assets/hero/hero_weapon_holy.webp";
       if (eq.weapon >= 3) {
-        return optionalFound.hero_weapon_magic ? optionalFound.hero_weapon_magic.path
-          : `assets/hero/hero_weapon_dan${dan}.webp`;
+        // 緑の魔剣はかぜ属性（1のだん）に合わせ、他段は段別武器の属性色を優先
+        if (dan === 1 && optionalFound.hero_weapon_magic) return optionalFound.hero_weapon_magic.path;
+        return `assets/hero/hero_weapon_dan${dan}.webp`;
       }
       if (eq.weapon >= 1) return "assets/hero/hero_weapon_steel.webp";
       return "assets/hero/hero_idle.webp";
@@ -1045,10 +1077,14 @@
       const eq = save.items[dan] || { weapon: 0, stone: 0, charm: 0 };
       // アニメシートがあれば待機・攻撃・歩行をシート再生（装備差分より優先）
       const animName = pose === "attack" ? "anim_hero_attack" : pose === "walk" ? "anim_hero_walk" : "anim_hero_idle";
-      const anim = (pose === "idle" || pose === "attack" || pose === "walk") ? optionalFound[animName] : null;
+      const anim = (pose === "attack" || pose === "walk" || (pose === "idle" && eq.weapon === 0 && eq.charm === 0 && eq.stone === 0))
+        ? optionalFound[animName] : null;
       if (anim && anim.frames > 1) {
         const size = anim.vertical ? `100% ${anim.frames * 100}%` : `${anim.frames * 100}% 100%`;
         return `<div class="hero-stack"><div class="sprite-fx layer" data-frames="${anim.frames}" data-vertical="${anim.vertical ? 1 : 0}" style="background-image:url('${anim.path}');background-size:${size};background-position:0 0;"></div></div>`;
+      }
+      if (pose === "joy") {
+        return `<div class="hero-stack"><div class="sprite-fx layer" data-frames="4" data-vertical="0" style="background-image:url('assets/anim/anim_hero_joy.webp');background-size:400% 100%;background-position:0 0;"></div></div>`;
       }
       let base;
       if (pose === "attack") base = "assets/hero/hero_attack.webp";
@@ -1127,9 +1163,9 @@
       const mapIcon = document.getElementById("prep-map-icon");
       if (mapIcon) mapIcon.innerHTML = slotIcon("ui_icon_map", "🗺️", "lg");
       const chartIcon = document.getElementById("forecast-title-icon");
-      if (chartIcon) chartIcon.innerHTML = slotIcon("ui_icon_chart", "📊", "lg");
+      if (chartIcon) chartIcon.innerHTML = slotIcon("ui_icon_chart", "📊", "sm");
       const homeFairy = document.getElementById("home-fairy");
-      if (homeFairy && !homeFairy.innerHTML) homeFairy.innerHTML = fairyHtml("idle");
+      if (homeFairy && !homeFairy.innerHTML) { homeFairy.innerHTML = fairyHtml("idle"); animateSprite(homeFairy, 8); }
       const stopFairy = document.getElementById("stop-fairy");
       if (stopFairy) stopFairy.innerHTML = fairyHtml("think");
       updateKukuToggleLabel();
@@ -1614,7 +1650,8 @@
       document.getElementById("prep-title").innerHTML =
         `<span style="display:inline-flex;align-items:center;gap:10px;"><span class="emblem-thumb" style="display:inline-block;">${emblemHtml(currentDan, save.badges.includes(currentDan))}</span>${d.dan}のだん：${d.nameKana}<span class="key-thumb" style="display:inline-block;">${assetImg(`assets/extra/key_dan${currentDan}.webp`, "", "🗝️")}</span></span>`;
       document.getElementById("prep-subtitle").textContent = `ぞくせい：${d.attrKana} ／ ボス：${d.bossName}（HP ${d.bossHp}）`;
-      document.getElementById("prep-fairy").innerHTML = fairyHtml("idle");
+      const prepFairy = document.getElementById("prep-fairy");
+      prepFairy.innerHTML = fairyHtml("idle"); animateSprite(prepFairy, 8);
 
       const wInfo = getWeaponAtkInfo(currentDan);
       const sLv = save.items[currentDan].stone;
@@ -2009,7 +2046,7 @@
         setFairyPose("think", isNear ? "おしい！" : "もういちど\nかんがえよう");
         setHeroPose("think");
         addBattleTimer(() => setHeroPose("idle"), 700);
-        spawnStageFx("fx_puff_wrong", "assets/fx/fx_poofs_single.webp", "left:8%;top:16%;width:110px;height:110px;opacity:0.85;", 650, 12);
+        spawnStageFx("fx_poofs", "assets/fx/fx_poofs_single.webp", "left:8%;top:16%;width:110px;height:110px;opacity:0.85;", 650, 12);
         if (wrongPickStreak >= 5) showStopCheck();
         return;
       }
@@ -2061,6 +2098,7 @@
       correctBanner.innerHTML = `<img class="fx-img" src="assets/extra/banner_correct.webp" alt="せいかい" onerror="this.remove()">`;
       spawnFx(correctBanner, 650);
       if (isHirameki) spawnStageFx("fx_magic_bullet", "assets/fx/fx_magic_bullet_single.webp", "right:16%;top:34%;width:190px;height:120px;", 550, 12);
+      spawnStageFx("fx_ring_correct", "assets/fx/fx_heal_single.webp", "right:8%;top:14%;width:200px;height:200px;", 600, 12);
 
       // 3) ダメージポップアップ
       const popup = document.createElement("div");
@@ -2094,6 +2132,7 @@
           spawnFx(banner, 1200);
           ew.classList.remove("hit-shake", "defeat-fade");
           ew.classList.add("boss-limit-break");
+          spawnStageFx("fx_aura", "assets/fx/fx_explosion_single.webp", "right:7%;bottom:2%;width:230px;height:230px;opacity:0.9;", 2400, 10);
         } else if (battle.limitBroken) {
           ew.classList.remove("boss-limit-hit");
           void ew.offsetWidth;
@@ -2245,6 +2284,15 @@
 
       renderChestArea(chests);
       showScreen("screen-result");
+      animateSprite(heroes, 8);
+      if (b.isFullPower || bossDefeated || !b.isBoss) {
+        const confetti = document.createElement("div");
+        confetti.className = "result-confetti";
+        confetti.innerHTML = fxHtml("fx_confetti", "assets/fx/fx_poofs_single.webp", "");
+        document.getElementById("screen-result").appendChild(confetti);
+        animateSprite(confetti, 10);
+        setTimeout(() => confetti.remove(), 1600);
+      }
     }
 
     // 宝箱表示（開封時に付与・保存。開封前でも戻れるようボタンは常時表示）
@@ -2279,18 +2327,18 @@
           persistSave();
           const isNew = beforeLv === 0;
           const slotPrefix = entry.slot === "weapon" ? "w" : entry.slot === "stone" ? "s" : "c";
-          const glowPath = optionalFound.fx_chest_glow ? optionalFound.fx_chest_glow.path : "assets/fx/fx_heal_single.webp";
-          const sparklePath = optionalFound.fx_sparkle ? optionalFound.fx_sparkle.path : null;
           card.innerHTML = `
             <div class="reward-reveal">
-              <span class="chest-img-wrap"><img class="chest-glow" src="${glowPath}" alt="" onerror="this.remove()">${chestHtml(entry.tier, true)}${sparklePath ? `<img class="chest-glow" src="${sparklePath}" alt="" onerror="this.remove()">` : ""}</span>
+              <span class="chest-img-wrap"><span class="chest-glow">${fxHtml("fx_chest_glow", "assets/fx/fx_heal_single.webp", "")}</span>${chestHtml(entry.tier, true)}<span class="chest-glow">${fxHtml("fx_sparkle", "assets/fx/fx_heal_single.webp", "")}</span></span>
               <img class="banner-img-sm" src="assets/extra/banner_levelup.webp" alt="レベルアップ" onerror="this.remove()">
               <span class="reward-tag ${isNew ? "new" : "up"}">${isNew ? "NEW! てにいれた！" : "パワーアップ！"}</span>
               <div class="reward-item-wrap">${itemHtml(entry.dan, entry.slot)}</div>
               <div style="font-size:1.12rem;font-weight:900;">${rubyText(entry.itemName)}</div>
+              <div class="levelup-fx" style="width:120px;height:60px;margin:-6px auto 0;">${fxHtml("fx_levelup", "assets/fx/fx_heal_single.webp", "")}</div>
               <div style="font-size:0.96rem;font-weight:800;color:#059669;">${isNew ? `Lv.${afterLv} になった！` : `Lv.${beforeLv} → Lv.${afterLv} (+${afterLv - beforeLv})`}</div>
             </div>
           `;
+          card.querySelectorAll(".sprite-fx").forEach(sp => animateSprite(sp.parentElement, 12));
         });
         card.appendChild(btn);
         chestArea.appendChild(card);
