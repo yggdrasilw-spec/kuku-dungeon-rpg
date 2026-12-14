@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = __dirname;
-const MIME = { ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".md": "text/plain" };
+const MIME = { ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".md": "text/plain", ".ogg": "audio/ogg" };
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split("?")[0]);
@@ -151,6 +151,15 @@ const server = http.createServer((req, res) => {
   });
   log.push("asset HEAD failures: " + JSON.stringify(assetCheck));
 
+  const audioState = await page.evaluate(() => window.__kukuAudio ? window.__kukuAudio.getState() : null);
+  log.push("audio state: " + JSON.stringify(audioState));
+  // 音源ファイルの存在確認（404チェック）
+  const audioCheck = await page.evaluate(async () => {
+    const names = ["bgm_home","bgm_battle","bgm_boss","bgm_result","sfx_decide","sfx_correct","sfx_wrong","sfx_slash","sfx_magic","sfx_damage","sfx_defeat","sfx_chest","sfx_levelup","sfx_item","sfx_stop","sfx_boss"];
+    const results = await Promise.all(names.map(n => fetch(`assets/audio/${n}.ogg`, { method: "HEAD" }).then(r => [n, r.status]).catch(() => [n, 0])));
+    return results.filter(([, st]) => st !== 200);
+  });
+  log.push("audio HEAD failures: " + JSON.stringify(audioCheck));
   log.push("consoleErrors: " + JSON.stringify(consoleErrors));
   log.push("pageErrors: " + JSON.stringify(pageErrors));
   log.push("img404: " + JSON.stringify(img404));

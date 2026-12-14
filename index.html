@@ -772,10 +772,23 @@
     .levelup-text { font-size: 1.28rem; font-weight: 900; color: #059669; }
     .stop-fairy { width: 76px; height: 76px; }
     .result-confetti { height: 62%; opacity: 0.92; }
+
+    /* 音声トグル: ヘッダーの空き（ホームはロゴとステータスの間、バトルは上部バーの中央）に重ねる */
+    .audio-toggles { position: absolute; left: 284px; top: 14px; z-index: 60; display: flex; gap: 6px; }
+    /* 画面ごとにヘッダーの空き位置が違うため、衝突しない場所へ寄せる */
+    #stage[data-screen="screen-prep"] .audio-toggles { left: 620px; }
+    #stage[data-screen="screen-battle"] .audio-toggles { left: 820px; top: 11px; }
+    .audio-toggle {
+      width: 40px; height: 40px; border-radius: 999px; font-size: 20px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(30,41,82,0.88); border: 2px solid #60a5fa;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    }
+    .audio-toggle.off { filter: grayscale(1); opacity: 0.55; }
   </style>
 </head>
 <body>
-  <div id="stage-wrap"><div id="stage">
+  <div id="stage-wrap"><div id="stage" data-screen="screen-title">
   <div id="app">
     <!-- ⓪ タイトル画面 -->
     <section id="screen-title" class="screen active">
@@ -948,6 +961,13 @@
         </div>
       </div>
     </section>
+  </div>
+
+
+  <!-- BGM・効果音トグル（絵文字1文字、ON=色/OFF=グレー） -->
+  <div class="audio-toggles">
+    <button id="btn-bgm-toggle" class="audio-toggle" title="BGMの オン・オフ" aria-label="BGMの オン・オフ">🎵</button>
+    <button id="btn-sfx-toggle" class="audio-toggle" title="こうかおんの オン・オフ" aria-label="こうかおんの オン・オフ">🔔</button>
   </div>
 
   <!-- データリセット 2段階確認モーダル -->
@@ -1686,13 +1706,194 @@
     let stopActive = false;
     let stopCountdownId = null;
 
+
+    /* =========================================================================
+       音声（BGM・効果音）: フリー素材（CC0）を assets/audio/ に同梱。
+       出典は README「音声素材の出典」参照。外部通信なし。
+       自動再生制限のため、最初のタップ/キー入力で AudioContext を有効化し、
+       それまでは鳴らさない。BGMは場面ごとにフェード切替、効果音は
+       WebAudio でバッファ再生する。ON/OFFは個別に localStorage へ保存。
+       ========================================================================= */
+    const AUDIO_SETTINGS_KEY = "kuku_dungeon_rpg_audio_v1";
+    const BGM_FILES = {
+      home: "assets/audio/bgm_home.ogg",
+      battle: "assets/audio/bgm_battle.ogg",
+      boss: "assets/audio/bgm_boss.ogg",
+      result: "assets/audio/bgm_result.ogg"
+    };
+    const SFX_FILES = {
+      decide:  ["assets/audio/sfx_decide.ogg", 0.5],
+      correct: ["assets/audio/sfx_correct.ogg", 0.8],
+      wrong:   ["assets/audio/sfx_wrong.ogg", 0.45],
+      slash:   ["assets/audio/sfx_slash.ogg", 0.7],
+      magic:   ["assets/audio/sfx_magic.ogg", 0.6],
+      damage:  ["assets/audio/sfx_damage.ogg", 0.6],
+      defeat:  ["assets/audio/sfx_defeat.ogg", 0.55],
+      chest:   ["assets/audio/sfx_chest.ogg", 0.8],
+      levelup: ["assets/audio/sfx_levelup.ogg", 0.55],
+      item:    ["assets/audio/sfx_item.ogg", 0.7],
+      stop:    ["assets/audio/sfx_stop.ogg", 0.6],
+      boss:    ["assets/audio/sfx_boss.ogg", 0.7]
+    };
+    const BGM_VOLUME = 0.55; // BGMファイルは約-20LUFSに調整済み。効果音が埋もれない控えめ音量
+    let audioSettings = { bgm: true, sfx: true };
+    try {
+      const rawAudio = localStorage.getItem(AUDIO_SETTINGS_KEY);
+      if (rawAudio) audioSettings = Object.assign(audioSettings, JSON.parse(rawAudio));
+    } catch (e) {}
+    let audioCtx = null;
+    let sfxGain = null;
+    let audioUnlocked = false;
+    let desiredBgm = "home";
+    let currentBgmName = null;
+    let currentBgmEl = null;
+    let bgmFadeTimer = null;
+    const sfxBuffers = {};   // name -> Promise<AudioBuffer>
+    const sfxPlayedLog = []; // 検証用に再生した効果音名を記録
+
+    function persistAudioSettings() {
+      try { localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(audioSettings)); } catch (e) {}
+    }
+    function refreshAudioToggles() {
+      const bgmBtn = document.getElementById("btn-bgm-toggle");
+      const sfxBtn = document.getElementById("btn-sfx-toggle");
+      bgmBtn.classList.toggle("off", !audioSettings.bgm);
+      sfxBtn.classList.toggle("off", !audioSettings.sfx);
+      bgmBtn.setAttribute("aria-pressed", String(audioSettings.bgm));
+      sfxBtn.setAttribute("aria-pressed", String(audioSettings.sfx));
+    }
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.value = 0.9;
+        sfxGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function loadSfxBuffer(name) {
+      if (!sfxBuffers[name]) {
+        sfxBuffers[name] = fetch(SFX_FILES[name][0])
+          .then(r => { if (!r.ok) throw new Error("sfx fetch " + r.status); return r.arrayBuffer(); })
+          .then(buf => audioCtx.decodeAudioData(buf));
+      }
+      return sfxBuffers[name];
+    }
+    function playSfx(name) {
+      if (!audioSettings.sfx || !audioUnlocked || !ensureAudioContext()) return;
+      const spec = SFX_FILES[name];
+      if (!spec) return;
+      loadSfxBuffer(name).then(buffer => {
+        if (!audioSettings.sfx) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        const g = audioCtx.createGain();
+        g.gain.value = spec[1];
+        src.connect(g); g.connect(sfxGain);
+        src.start();
+        sfxPlayedLog.push(name);
+      }).catch(() => {});
+    }
+    function fadeBgm(el, from, to, ms, done) {
+      const t0 = performance.now();
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+        if (k < 1) requestAnimationFrame(step);
+        else if (done) done();
+      };
+      requestAnimationFrame(step);
+    }
+    function setBgm(name) {
+      desiredBgm = name;
+      if (!audioUnlocked || !audioSettings.bgm) return;
+      if (currentBgmName === name && currentBgmEl && !currentBgmEl.paused) return;
+      const oldEl = currentBgmEl;
+      const el = new Audio(BGM_FILES[name]);
+      el.loop = true;
+      el.preload = "auto";
+      el.volume = 0;
+      currentBgmName = name;
+      currentBgmEl = el;
+      const p = el.play();
+      if (p && p.catch) p.catch(() => {});
+      fadeBgm(el, 0, BGM_VOLUME, 700);
+      if (oldEl) {
+        const ov = oldEl.volume;
+        fadeBgm(oldEl, ov, 0, 600, () => { oldEl.pause(); oldEl.removeAttribute("src"); });
+      }
+    }
+    function stopBgm() {
+      if (currentBgmEl) {
+        const el = currentBgmEl;
+        fadeBgm(el, el.volume, 0, 300, () => { el.pause(); });
+      }
+      currentBgmName = null;
+      currentBgmEl = null;
+    }
+    function unlockAudio(e) {
+      if (audioUnlocked) { ensureAudioContext(); return; }
+      audioUnlocked = true;
+      ensureAudioContext();
+      // 効果音は小さいので有効化時にまとめて先読み（初期表示は重くしない）
+      Object.keys(SFX_FILES).forEach(name => loadSfxBuffer(name).catch(() => {}));
+      // トグル自体のタップではBGMを開始しない（OFFにする操作かもしれないため）
+      if (e && e.target && e.target.closest && e.target.closest(".audio-toggles")) return;
+      setBgm(desiredBgm);
+    }
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("keydown", unlockAudio);
+    document.getElementById("btn-bgm-toggle").addEventListener("click", () => {
+      audioSettings.bgm = !audioSettings.bgm;
+      persistAudioSettings();
+      refreshAudioToggles();
+      if (audioSettings.bgm) { audioUnlocked = true; ensureAudioContext(); setBgm(desiredBgm); }
+      else stopBgm();
+    });
+    document.getElementById("btn-sfx-toggle").addEventListener("click", () => {
+      audioSettings.sfx = !audioSettings.sfx;
+      persistAudioSettings();
+      refreshAudioToggles();
+      if (audioSettings.sfx) { audioUnlocked = true; ensureAudioContext(); playSfx("decide"); }
+    });
+    // ボタン決定音（選択肢・宝箱・トグルは専用の音があるので除く）
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest ? e.target.closest("button") : null;
+      if (!btn || btn.disabled) return;
+      if (btn.classList.contains("choice-btn") || btn.classList.contains("chest-btn")) return;
+      if (btn.closest(".audio-toggles")) return;
+      playSfx("decide");
+    });
+    refreshAudioToggles();
+    // 自動検証用フック（実際に鳴るかは再生呼び出しとreadyStateで確認する）
+    window.__kukuAudio = {
+      getState: () => ({
+        unlocked: audioUnlocked,
+        ctxState: audioCtx ? audioCtx.state : "none",
+        settings: Object.assign({}, audioSettings),
+        desiredBgm,
+        currentBgmName,
+        bgmPaused: currentBgmEl ? currentBgmEl.paused : null,
+        bgmReadyState: currentBgmEl ? currentBgmEl.readyState : null,
+        bgmSrc: currentBgmEl ? currentBgmEl.currentSrc : null,
+        sfxPlayed: sfxPlayedLog.slice()
+      })
+    };
+
     function showScreen(id) {
       clearBattleTimers();
       clearFxLayer();
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       document.getElementById(id).classList.add("active");
+      document.getElementById("stage").dataset.screen = id;
       if (id === "screen-home") applyBg(document.getElementById("screen-home"), "assets/bg/bg_home.webp", "linear-gradient(180deg,#7dd3fc,#166534)");
       if (id === "screen-result") applyBg(document.getElementById("screen-result"), "assets/bg/bg_result.webp", "linear-gradient(180deg,#fef3c7,#b45309)");
+      // 場面ごとのBGM（バトルは startBattle 側で通常/ボスを切り替える）
+      if (id === "screen-title" || id === "screen-home" || id === "screen-prep") setBgm("home");
+      else if (id === "screen-result") setBgm("result");
     }
 
     /* =========================================================================
@@ -2003,6 +2204,8 @@
       enemyBox.innerHTML = enemyHtml(dan, isBoss);
       document.getElementById("enemy-name-tag").textContent = isBoss ? d.bossName : d.mobName;
 
+      setBgm(isBoss ? "boss" : "battle");
+      if (isBoss) playSfx("boss");
       showScreen("screen-battle");
       // 歩いて登場 → 待機ポーズ（位置は動かさずポーズだけ切り替え）
       setHeroPose("walk");
@@ -2141,6 +2344,7 @@
         document.getElementById("feedback-msg").textContent = "表を みながらで だいじょうぶ。ゆっくり えらんでみよう！";
         setKukuOpen(true);
       };
+      playSfx("stop");
       document.getElementById("stop-fairy").innerHTML = fairyHtml("think");
       setFairyPose("think", "いっしょに\nたしかめよう");
       document.getElementById("modal-stop").classList.add("open");
@@ -2158,6 +2362,7 @@
         document.getElementById("feedback-msg").innerHTML = isNear
           ? `<img src="assets/extra/banner_wrong.webp" alt="" onerror="this.remove()">もういちど！（九九ひょうを みても いいよ）`
           : "ちがうみたい。もういちど かんがえてみよう！（九九ひょうを みても いいよ）";
+        playSfx("wrong");
         setFairyPose("think", isNear ? "おしい！" : "もういちど\nかんがえよう");
         setHeroPose("think");
         addBattleTimer(() => setHeroPose("idle"), 700);
@@ -2170,6 +2375,9 @@
       if (!battle.missedThisQ) wrongPickStreak = 0;
 
       battle.locked = true;
+      playSfx("correct");
+      setTimeout(() => playSfx("slash"), 90);
+      setTimeout(() => playSfx("damage"), 260);
       btn.classList.add("correct");
       document.getElementById("feedback-msg").innerHTML = "";
       setHeroPose("attack");
@@ -2215,7 +2423,7 @@
       correctBanner.style.cssText = "left:50%;top:15%;width:132px;height:132px;margin-left:-66px;";
       correctBanner.innerHTML = `<img class="fx-img" src="assets/extra/banner_correct.webp" alt="せいかい" onerror="this.remove()">`;
       spawnFx(correctBanner, 650);
-      if (isHirameki) spawnStageFx("fx_magic_bullet", "assets/fx/fx_magic_bullet_single.webp", "right:16%;top:34%;width:190px;height:120px;", 550, 12);
+      if (isHirameki) { playSfx("magic"); spawnStageFx("fx_magic_bullet", "assets/fx/fx_magic_bullet_single.webp", "right:16%;top:34%;width:190px;height:120px;", 550, 12); }
       spawnStageFx("fx_ring_correct", "assets/fx/fx_heal_single.webp", "right:8%;top:14%;width:200px;height:200px;", 600, 12);
 
       // 3) ダメージポップアップ
@@ -2247,6 +2455,7 @@
           const banner = document.createElement("div");
           banner.className = "limit-banner";
           banner.textContent = "🔥 げんかいとっぱ！ ついげきラッシュ！";
+          playSfx("levelup");
           spawnFx(banner, 1200);
           ew.classList.remove("hit-shake", "defeat-fade");
           ew.classList.add("boss-limit-break");
@@ -2279,6 +2488,7 @@
         battle.bossHp = Math.max(0, battle.bossHp - dmg);
         updateBossHud();
         if (battle.bossHp <= 0) {
+          playSfx("defeat");
           ew.classList.add("defeat-fade");
           spawnStageFx("fx_explosion", "assets/fx/fx_explosion_single.webp", "right:5%;top:12%;width:270px;height:270px;", 800, 14);
           spawnStageFx("fx_poofs", "assets/fx/fx_poofs_single.webp", "right:9%;bottom:4%;width:190px;height:190px;", 800, 12);
@@ -2287,6 +2497,7 @@
         }
         ew.classList.add("hit-shake");
       } else {
+        setTimeout(() => playSfx("defeat"), 300);
         ew.classList.add("defeat-fade");
         spawnStageFx("fx_poofs", "assets/fx/fx_poofs_single.webp", "right:9%;bottom:6%;width:180px;height:180px;", 750, 12);
       }
@@ -2401,6 +2612,7 @@
       `;
 
       renderChestArea(chests);
+      if (b.isFullPower || bossDefeated || !b.isBoss) playSfx("levelup");
       showScreen("screen-result");
       animateSprite(heroes, 6, { once: true, persist: true });
       if (b.isFullPower || bossDefeated || !b.isBoss) {
@@ -2443,6 +2655,9 @@
           const afterLv = Math.min(ITEM_LV_MAX, beforeLv + entry.gain);
           save.items[entry.dan][entry.slot] = afterLv;
           persistSave();
+          playSfx("chest");
+          setTimeout(() => playSfx("item"), 450);
+          if (afterLv > beforeLv) setTimeout(() => playSfx("levelup"), 850);
           const isNew = beforeLv === 0;
           const slotPrefix = entry.slot === "weapon" ? "w" : entry.slot === "stone" ? "s" : "c";
           card.innerHTML = `

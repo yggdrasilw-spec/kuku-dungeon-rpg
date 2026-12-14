@@ -5,7 +5,7 @@
 紋章コレクション、九九表ドロワー、誤選択が続いたときの「たしかめストップ」を備える。
 
 - 公開URL: https://yggdrasilw-spec.github.io/kuku-dungeon-rpg/
-- 本体は `index.html` 1ファイル＋ `assets/` の画像素材。外部通信なし、進捗は localStorage に保存。
+- 本体は `index.html` 1ファイル＋ `assets/` の画像・音声素材。外部通信なし、進捗は localStorage に保存。
 - Chromebook（16:9・横長）・タッチ操作を想定。スクロールなしの1画面構成。
 
 ## 素材の出典
@@ -70,3 +70,46 @@
   （headless Chromium 1280×720、全画面遷移・バトル・たしかめストップ・宝箱・ボスクリア、
   コンソールエラー／画像404／スクロールなしを確認。スクリーンショットは `verify/*.png`）
 - セーブキー `kuku_dungeon_rpg_v1`（SVGモック版と共通。同じオリジンでは進捗を引き継ぐ）
+
+## 音声素材の出典
+
+BGM・効果音はすべて **CC0（パブリックドメイン、商用・改変・再配布可、クレジット不要）**
+のフリー素材を公式配布元から取得し、`assets/audio/` に同梱している（外部通信なし）。
+BGMは音量を約-20LUFSに下げて Ogg Vorbis（約70kbps）に再エンコード、効果音は原寸のまま使用。
+画面左上寄りの 🎵（BGM）／🔔（効果音）ボタンで個別にON/OFFでき、設定は localStorage
+（`kuku_dungeon_rpg_audio_v1`）に保存される。自動再生制限のため最初のタップで有効化される。
+
+### BGM（4曲）
+
+「15 Melodic RPG Chiptunes」by Aureolus_Omicron（OpenGameArt、CC0）
+https://opengameart.org/node/144972
+
+| ファイル | 元曲 | 用途 |
+|---|---|---|
+| `assets/audio/bgm_home.ogg` | rpgchip03_town | タイトル／ホーム／準備 |
+| `assets/audio/bgm_battle.ogg` | rpgchip13_battle_1 | バトル通常 |
+| `assets/audio/bgm_boss.ogg` | rpgchip14_battle_2 | ボス戦・ぜんりょく |
+| `assets/audio/bgm_result.ogg` | rpgchip11_airship | リザルト |
+
+### 効果音（12点）
+
+Kenney のオーディオパック（CC0）https://kenney.nl/assets/category:Audio
+
+| ファイル | 出典パック／元ファイル | 用途 |
+|---|---|---|
+| `sfx_decide.ogg` | UI Audio / click1 | ボタン決定 |
+| `sfx_correct.ogg` | Music Jingles / jingles_PIZZI10 | 正解 |
+| `sfx_wrong.ogg` | Music Jingles / jingles_PIZZI05 | 不正解（柔らかい下降音） |
+| `sfx_slash.ogg` | RPG Audio / knifeSlice2 | 攻撃・斬撃 |
+| `sfx_magic.ogg` | Music Jingles / jingles_NES12 | ひらめき魔法 |
+| `sfx_damage.ogg` | Impact Sounds / impactPunch_medium_000 | ダメージ |
+| `sfx_defeat.ogg` | Impact Sounds / impactPunch_heavy_000 | 敵撃破 |
+| `sfx_chest.ogg` | RPG Audio / creak2 | 宝箱開封 |
+| `sfx_levelup.ogg` | Music Jingles / jingles_STEEL02 | レベルアップ・クリア |
+| `sfx_item.ogg` | RPG Audio / handleCoins2 | アイテム入手 |
+| `sfx_stop.ogg` | Music Jingles / jingles_PIZZI13 | たしかめストップ表示 |
+| `sfx_boss.ogg` | RPG Audio / drawKnife1 | ボス登場 |
+
+パック配布ページ: https://kenney.nl/assets/rpg-audio ／ https://kenney.nl/assets/ui-audio ／
+https://kenney.nl/assets/impact-sounds ／ https://kenney.nl/assets/music-jingles
+（各パック同梱の License.txt で CC0 を確認済み）
