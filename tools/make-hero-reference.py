@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Geminiで段別攻撃シートを生成するための基準画像を合成する。
+
+各段の「装備を身に着けた主人公」1枚（1024x1024透過PNG）を作る:
+  属性マント後レイヤー → 魔法の輪 → 段別武器絵の主人公
+  → 属性マント前レイヤー → ペンダント → 盾の属性宝石
+1のだんは緑魔剣版（hero_ref_dan1.png）と枝版（hero_ref_dan1_branch.png）の2枚。
+
+原寸素材は作業領域 kuku-rpg-assets/assets/ から読む。
+段別武器絵はトリミング済みのため、ゲーム内表示（layer-base-dan）と同じ
+縮小・位置合わせで 1024px 画布に置く。
+出力: ~/workspace/your_files/kuku-rpg-hero-reference/hero_ref_dan{段}.png
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+ORIG = Path.home() / "workspace" / "kuku-rpg-assets" / "assets"
+OUT = Path.home() / "workspace" / "your_files" / "kuku-rpg-hero-reference"
+CANVAS = 1024
+
+# recolor-cape-gem.py の色替えと split-cape-layers.py の前レイヤーポリゴンを再利用
+def load_tool(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+recolor_mod = load_tool("recolor-cape-gem")
+split_mod = load_tool("split-cape-layers")
+
+
+def split_cape(cape_rgba, polygon512):
+    """512座標のポリゴンを画布サイズに合わせて前後レイヤーに切り分ける。"""
+    scale = cape_rgba.width / 512
+    polygon = [(x * scale, y * scale) for x, y in polygon512]
+    mask = Image.new("L", cape_rgba.size, 0)
+    ImageDraw.Draw(mask).polygon(polygon, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(3 * scale))
+    alpha = cape_rgba.getchannel("A")
+    front = cape_rgba.copy()
+    front.putalpha(Image.composite(alpha, Image.new("L", cape_rgba.size, 0), mask))
+    back = cape_rgba.copy()
+    back.putalpha(Image.composite(
+        alpha, Image.new("L", cape_rgba.size, 0), mask.point(lambda v: 255 - v)))
+    return back, front
+
+
+def place_dan_base(canvas, base):
+    """トリミング済み段別武器絵をゲーム内表示と同じ位置・大きさで置く。"""
+    s = min(CANVAS / base.width, CANVAS / base.height) * 0.93
+    nw, nh = round(base.width * s), round(base.height * s)
+    resized = base.resize((nw, nh), Image.LANCZOS)
+    x = round((CANVAS - nw) / 2 + CANVAS * 0.035)
+    y = round((CANVAS - nh) / 2 - CANVAS * 0.01)
+    canvas.alpha_composite(resized, (x, y))
+
+
+def compose(dan, base_path, dan_base=True):
+    hue = recolor_mod.TARGET_HUE[dan]
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+
+    cape = Image.open(ORIG / "hero" / "hero_overlay_cape_red.png").convert("RGBA")
+    cape = recolor_mod.recolor(cape, 335, 18, hue)
+    cape_back, cape_front = split_cape(cape, split_mod.FRONT_POLYGONS["red"])
+    canvas.alpha_composite(cape_back)
+
+    ring = Image.open(ORIG / "hero" / "hero_overlay_magic_ring.png").convert("RGBA")
+    canvas.alpha_composite(ring)
+
+    base = Image.open(base_path).convert("RGBA")
+    if dan_base:
+        place_dan_base(canvas, base)
+    else:
+        canvas.alpha_composite(base.resize((CANVAS, CANVAS), Image.LANCZOS))
+
+    canvas.alpha_composite(cape_front)
+
+    # ペンダント（アイテム画像）を胸元に。ゲーム内 .layer-pendant と同じ位置
+    pendant = Image.open(ORIG / "item" / f"item_c{dan}.png").convert("RGBA")
+    box = round(CANVAS * 0.17)
+    pendant.thumbnail((box, box), Image.LANCZOS)
+    cx, cy = round(CANVAS * 0.51), round(CANVAS * 0.555)
+    canvas.alpha_composite(pendant, (cx - pendant.width // 2, cy - pendant.height // 2))
+
+    # 盾の属性宝石。ゲーム内 .layer-gem-shield と同じ移動・拡大
+    gem = Image.open(ORIG / "hero" / "hero_overlay_gem.png").convert("RGBA")
+    gem = recolor_mod.recolor(gem, 185, 235, hue)
+    gem_big = gem.resize((round(CANVAS * 1.25), round(CANVAS * 1.25)), Image.LANCZOS)
+    # 宝石中心 (524,590) を中心に1.25倍し、盾中心へ (-210,+46) 移動
+    gx = round(524 - 524 * 1.25 - 210)
+    gy = round(590 - 590 * 1.25 + 46)
+    canvas.alpha_composite(gem_big, (gx, gy))
+    return canvas
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    # 1のだん本命は緑魔剣版。枝版も別ファイルで用意する
+    compose(1, ORIG / "hero" / "hero_weapon_magic.png", dan_base=False).save(
+        OUT / "hero_ref_dan1.png")
+    print("hero_ref_dan1.png (緑魔剣)")
+    compose(1, ORIG / "hero" / "hero_weapon_dan1.png").save(
+        OUT / "hero_ref_dan1_branch.png")
+    print("hero_ref_dan1_branch.png (枝)")
+    for dan in range(2, 10):
+        compose(dan, ORIG / "hero" / f"hero_weapon_dan{dan}.png").save(
+            OUT / f"hero_ref_dan{dan}.png")
+        print(f"hero_ref_dan{dan}.png")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

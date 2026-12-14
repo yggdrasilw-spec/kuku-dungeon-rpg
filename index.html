@@ -571,10 +571,48 @@
       background-size: cover; background-position: center; }
     .hero-stack { position: relative; width: 100%; height: 100%; }
     .hero-stack .layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-    /* 重ね絵の前後: マント・魔法の輪は本体の背後、宝石ブローチは前面 */
+    /* 重ね絵の前後: マント・魔法の輪・足元魔法陣は本体の背後、
+       襟・肩当て・ペンダント・盾宝石・サークレットは前面 */
     .hero-stack .layer-back { z-index: 1; }
     .hero-stack .layer-base { z-index: 2; }
     .hero-stack .layer-front { z-index: 3; }
+    /* 段別武器絵はトリミング済みで主人公が大きく描かれているため、
+       待機絵（512px画布）の大きさ・位置に合わせて重ね絵と位置を揃える */
+    .hero-stack .layer-base-dan { transform: translate(3.5%, -1%) scale(0.93); }
+    /* まほう石Lv1: 宝石ブローチ絵を盾の中心へ移して属性宝石にする */
+    .hero-stack .layer-gem-shield { z-index: 4; transform: translate(-20.5%, 4.5%) scale(1.25);
+      transform-origin: 51% 58%; }
+    /* お守りLv1: アイテム画像のペンダントを胸元に小さく重ねる */
+    .hero-stack .layer-pendant { inset: auto; left: 42.5%; top: 47%; width: 17%; height: 17%;
+      z-index: 4; filter: drop-shadow(0 1px 2px rgba(15,23,42,0.4)); }
+    /* まほう石Lv5: 足元魔法陣スロットが無い間は背後の輪を強く光らせる代替 */
+    .hero-stack .layer-ring-strong { filter: brightness(1.25) saturate(1.4)
+      drop-shadow(0 0 10px var(--attr-glow, #a7f3d0)); }
+    /* 武器の進化ランク演出: ★1弱い発光 / ★2発光+粒子 / ★3オーラ+粒子多め。
+       刀身の形状変化は全身絵では作れないため、光の強さで段階を表す */
+    .hero-stack.rank1 .layer-base, .hero-stack.rank1 .sprite-fx { filter: drop-shadow(0 0 5px var(--attr, #10b981)); }
+    .hero-stack.rank2 .layer-base, .hero-stack.rank2 .sprite-fx { filter: brightness(1.05) drop-shadow(0 0 10px var(--attr, #10b981)); }
+    .hero-stack.rank3 .layer-base, .hero-stack.rank3 .sprite-fx { filter: brightness(1.08) saturate(1.12)
+      drop-shadow(0 0 16px var(--attr-glow, #a7f3d0)) drop-shadow(0 0 6px var(--attr, #10b981)); }
+    .hero-particle { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, #fff 0%, var(--attr-glow, #a7f3d0) 45%, transparent 72%);
+      animation: heroParticleTwinkle 1.6s ease-in-out infinite; }
+    @keyframes heroParticleTwinkle {
+      0%, 100% { transform: scale(0.55); opacity: 0.35; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+    /* 装備絵のまま動きで表すポーズ（攻撃シートが届くまでの暫定・歩行・よろこび）。
+       位置を大きくずらさず、その場の膨らみと小さな上下で表す */
+    .hero-stack.pose-walk { animation: heroWalkBob 0.38s ease-in-out 2; }
+    @keyframes heroWalkBob {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(-1.2deg); }
+    }
+    .hero-stack.pose-joy { animation: heroJoyBounce 0.42s ease-in-out 3; }
+    @keyframes heroJoyBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-7px) scale(1.05); }
+    }
     .prep-fairy { width: 62px; height: 62px; flex-shrink: 0; align-self: flex-end; }
     .equip-icon { width: 46px; height: 46px; overflow: hidden; }
     .equip-item { padding: 5px 12px; }
@@ -1043,6 +1081,10 @@
       hero_overlay_magic_ring:"assets/hero/hero_overlay_magic_ring.webp",
       hero_overlay_gem:       "assets/hero/hero_overlay_gem.webp",
       hero_weapon_magic:      "assets/hero/hero_weapon_magic.webp",
+      // 装備進化の小物重ね絵（第2段階。無い間はスロット表示なしで壊れない）
+      hero_overlay_circlet:   "assets/hero/hero_overlay_circlet.webp",
+      hero_overlay_shoulder:  "assets/hero/hero_overlay_shoulder.webp",
+      hero_overlay_magic_circle: "assets/hero/hero_overlay_magic_circle.webp",
       fairy_think:            "assets/fairy/fairy_think.webp",
       ui_icon_flame:          "assets/ui/ui_icon_flame.webp",
       ui_icon_chart:          "assets/ui/ui_icon_chart.webp",
@@ -1066,6 +1108,16 @@
       anim_hero_idle:         "assets/anim/anim_hero_idle.webp",
       anim_hero_walk:         "assets/anim/anim_hero_walk.webp",
       anim_hero_attack:       "assets/anim/anim_hero_attack.webp",
+      // 段別攻撃シート（その段の武器・装備姿で振る。届くまでは装備絵＋踏み込みで代替）
+      anim_hero_attack_dan1:  "assets/anim/anim_hero_attack_dan1.webp",
+      anim_hero_attack_dan2:  "assets/anim/anim_hero_attack_dan2.webp",
+      anim_hero_attack_dan3:  "assets/anim/anim_hero_attack_dan3.webp",
+      anim_hero_attack_dan4:  "assets/anim/anim_hero_attack_dan4.webp",
+      anim_hero_attack_dan5:  "assets/anim/anim_hero_attack_dan5.webp",
+      anim_hero_attack_dan6:  "assets/anim/anim_hero_attack_dan6.webp",
+      anim_hero_attack_dan7:  "assets/anim/anim_hero_attack_dan7.webp",
+      anim_hero_attack_dan8:  "assets/anim/anim_hero_attack_dan8.webp",
+      anim_hero_attack_dan9:  "assets/anim/anim_hero_attack_dan9.webp",
       anim_fairy_float:       "assets/anim/anim_fairy_float.webp"
     };
     const optionalFound = {}; // name -> {path, w, h, frames, vertical}
@@ -1201,63 +1253,115 @@
       animateSprite(el, 2.2, { sequence: [0, 1, 2, 3, 2, 1], persist: true });
     }
 
-    // 主人公の見た目：装備Lvで差し替え＋重ね絵スロット（あれば重ねる）
+    // 装備の進化ランク: Lv1-2=★1覚醒 / Lv3-4=★2強化 / Lv5+=★3真の力
+    function equipRank(lv) { return lv >= 5 ? 3 : lv >= 3 ? 2 : lv >= 1 ? 1 : 0; }
+    const RANK_LABELS = { 1: "★1 覚醒", 2: "★2 強化", 3: "★3 真の力" };
+    function rankLabel(lv) { const r = equipRank(lv); return r ? RANK_LABELS[r] : ""; }
+    // 武器の表示名。1のだんは最初は枝、★2強化（Lv3）で緑魔剣に進化する
+    function weaponName(dan, lv) {
+      if (lv < 1) return "木のぼう";
+      if (dan === 1) return lv >= 3 ? "そよかぜの魔剣" : "そよかぜの枝";
+      return DUNGEONS[dan].items.weapon;
+    }
+    function itemDisplayName(dan, slot, lv) {
+      return slot === "weapon" ? weaponName(dan, lv) : DUNGEONS[dan].items[slot];
+    }
+
+    // 主人公の見た目：入手した瞬間からその段の属性デザインになり、
+    // Lv上昇（進化ランク）で発光・粒子・オーラが強くなる。
+    // 汎用のはがね剣・聖剣への差し替えは廃止した。
     function heroBasePath(dan) {
       const eq = save.items[dan] || { weapon: 0, stone: 0, charm: 0 };
-      if (eq.weapon >= 5) return "assets/hero/hero_weapon_holy.webp";
-      if (eq.weapon >= 3) {
-        // 緑の魔剣はかぜ属性（1のだん）に合わせ、他段は段別武器の属性色を優先
-        if (dan === 1 && optionalFound.hero_weapon_magic) return optionalFound.hero_weapon_magic.path;
-        return `assets/hero/hero_weapon_dan${dan}.webp`;
-      }
-      if (eq.weapon >= 1) return "assets/hero/hero_weapon_steel.webp";
-      return "assets/hero/hero_idle.webp";
+      if (eq.weapon < 1) return "assets/hero/hero_idle.webp";
+      // 1のだん: ★1は枝の杖、★2強化で緑魔剣をゲットして魔剣になる
+      if (dan === 1 && eq.weapon >= 3) return "assets/hero/hero_weapon_magic.webp";
+      return `assets/hero/hero_weapon_dan${dan}.webp`;
     }
     function heroStackHtml(dan, pose) {
+      const d = DUNGEONS[dan];
       const eq = save.items[dan] || { weapon: 0, stone: 0, charm: 0 };
-      // アニメシートがあれば待機・攻撃・歩行をシート再生（装備差分より優先）
-      // 待機はシート再生しない：フレーム間の表情差が大きく、繰り返すと変に見える。
-      // 静止画（装備差分）＋CSSの微動で待機を表す。
-      const animName = pose === "attack" ? "anim_hero_attack" : "anim_hero_walk";
-      const anim = (pose === "attack" || pose === "walk") ? optionalFound[animName] : null;
-      if (anim && anim.frames > 1) {
+      const wRank = equipRank(eq.weapon);
+      const stackStyle = `style="--attr:${d.color};--attr-glow:${d.glowColor};"`;
+      const rankCls = wRank ? ` rank${wRank}` : "";
+      const sheetHtml = (anim) => {
         const size = anim.vertical ? `100% ${anim.frames * 100}%` : `${anim.frames * 100}% 100%`;
-        return `<div class="hero-stack"><div class="sprite-fx layer" data-frames="${anim.frames}" data-vertical="${anim.vertical ? 1 : 0}" style="background-image:url('${anim.path}');background-size:${size};background-position:0 0;"></div></div>`;
+        return `<div class="hero-stack${rankCls}" ${stackStyle}><div class="sprite-fx layer" data-frames="${anim.frames}" data-vertical="${anim.vertical ? 1 : 0}" style="background-image:url('${anim.path}');background-size:${size};background-position:0 0;"></div></div>`;
+      };
+      // 攻撃は段別攻撃シート（その段の武器・装備姿）が届いたらそれを使う。
+      // 届くまでは装備済み待機絵＋踏み込み＋属性色斬撃で表し、初期装備に戻らない。
+      if (pose === "attack") {
+        const danSheet = optionalFound[`anim_hero_attack_dan${dan}`];
+        // シートは装備込みの姿なので、その段の武器を入手してから使う
+        // （1のだんシートは緑魔剣版のためLv3以上。枝の間は装備絵＋踏み込み）
+        const sheetReady = dan === 1 ? eq.weapon >= 3 : eq.weapon >= 1;
+        if (danSheet && danSheet.frames > 1 && sheetReady) return sheetHtml(danSheet);
+        // 装備が何も無い間だけ従来の攻撃シート（木剣＝初期装備と一致する）
+        if (eq.weapon + eq.stone + eq.charm === 0 && optionalFound.anim_hero_attack)
+          return sheetHtml(optionalFound.anim_hero_attack);
       }
-      if (pose === "joy") {
+      if (pose === "walk" && eq.weapon + eq.stone + eq.charm === 0 && optionalFound.anim_hero_walk)
+        return sheetHtml(optionalFound.anim_hero_walk);
+      if (pose === "joy" && eq.weapon + eq.stone + eq.charm === 0) {
         return `<div class="hero-stack"><div class="sprite-fx layer" data-frames="4" data-vertical="0" style="background-image:url('assets/anim/anim_hero_joy.webp');background-size:400% 100%;background-position:0 0;"></div></div>`;
       }
-      let base;
-      if (pose === "attack") base = "assets/hero/hero_attack.webp";
+      // 待機はシート再生しない：フレーム間の表情差が大きく、繰り返すと変に見える。
+      // 静止画（装備差分）＋CSSの微動で待機を表す。
+      // 攻撃（暫定）・歩行・よろこびも装備絵のまま動きで表し、装備が消えないようにする。
+      // 考える・被弾は表情ポーズ絵に重ね絵だけ載せる（武器は持っていない姿）。
+      let base, baseCls = "layer layer-base";
+      if (pose === "think") base = "assets/hero/hero_think.webp";
       else if (pose === "hurt") base = "assets/hero/hero_hurt.webp";
-      else if (pose === "joy") base = "assets/hero/hero_joy.webp";
-      else if (pose === "think") base = "assets/hero/hero_think.webp";
-      else if (pose === "walk") base = "assets/hero/hero_walk.webp";
       else if (pose === "gold") base = "assets/hero/hero_equip_gold_full.webp";
-      else base = heroBasePath(dan);
+      else {
+        base = heroBasePath(dan);
+        // 段別武器絵（トリミング済み）は待機絵の画布に合わせて縮小・位置合わせ
+        if (base.includes("hero_weapon_dan")) baseCls += " layer-base-dan";
+      }
       const layers = [];
       // マントは前後2レイヤーに切り分けて描く（tools/split-cape-layers.py）。
       // 背中の大きな布は本体の後ろ、襟・留め具・肩口は本体の前。
-      // 一枚絵のまま前後どちらに置いても破綻するため。切り分け素材が無い場合は
-      // 従来どおり一枚絵を背後に置く。
-      const capeKind = eq.charm >= 3 ? "gold" : eq.charm >= 1 ? "red" : null;
-      const capeBack = capeKind && optionalFound[`hero_overlay_cape_${capeKind}_back`];
-      const capeFront = capeKind && optionalFound[`hero_overlay_cape_${capeKind}_front`];
-      const capeWhole = capeKind && optionalFound[`hero_overlay_cape_${capeKind}`];
-      if (pose === "idle") {
-        if (capeBack && capeFront)
-          layers.push(`<img class="layer layer-back" src="${capeBack.path}" alt="" onerror="this.remove()">`);
-        else if (capeWhole)
-          layers.push(`<img class="layer layer-back" src="${capeWhole.path}" alt="" onerror="this.remove()">`);
-        if (eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
-          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
+      // お守り★2（Lv3-4）は属性色マント（赤マントの布だけ色替えした派生素材、
+      // tools/recolor-cape-gem.py）、★3（Lv5+）は金マント。
+      const capePaths = eq.charm >= 5
+        ? { back: "assets/hero/hero_overlay_cape_gold_back.webp", front: "assets/hero/hero_overlay_cape_gold_front.webp" }
+        : eq.charm >= 3
+          ? { back: `assets/hero/hero_overlay_cape_dan${dan}_back.webp`, front: `assets/hero/hero_overlay_cape_dan${dan}_front.webp` }
+          : null;
+      if (capePaths)
+        layers.push(`<img class="layer layer-back" src="${capePaths.back}" alt="" onerror="this.remove()">`);
+      // まほう石★3（Lv5+）: 足元魔法陣スロット。無い間は背後の輪を強く光らせる
+      if (eq.stone >= 5 && optionalFound.hero_overlay_magic_circle)
+        layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_magic_circle.path}" alt="" onerror="this.remove()">`);
+      if (eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
+        layers.push(`<img class="layer layer-back${eq.stone >= 5 && !optionalFound.hero_overlay_magic_circle ? " layer-ring-strong" : ""}" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
+      layers.push(`<img class="${baseCls}" src="${base}" alt="ゆうしゃ" onerror="assetImgError(this)">`);
+      if (capePaths)
+        layers.push(`<img class="layer layer-front" src="${capePaths.front}" alt="" onerror="this.remove()">`);
+      // お守り★1（Lv1+）: 肩当てスロット（届くまでは表示なし）
+      if (eq.charm >= 1 && optionalFound.hero_overlay_shoulder)
+        layers.push(`<img class="layer layer-front" src="${optionalFound.hero_overlay_shoulder.path}" alt="" onerror="this.remove()">`);
+      // お守り★1（Lv1+）: アイテム画像のペンダントを胸元に重ねる。
+      // ★3の金マントは襟・チェーン・留め具があるため、重なりを避けてペンダントは出さない
+      if (eq.charm >= 1 && eq.charm < 5)
+        layers.push(`<img class="layer layer-pendant" src="assets/item/item_c${dan}.webp" alt="" onerror="this.remove()">`);
+      // まほう石★1（Lv1+）: 既存の丸盾に属性宝石（ブローチ絵の宝石だけ色替えした派生素材）
+      if (eq.stone >= 1)
+        layers.push(`<img class="layer layer-gem-shield" src="assets/hero/hero_overlay_gem_dan${dan}.webp" alt="" onerror="this.remove()">`);
+      // お守り★3（Lv5+）: 金のサークレットスロット（届くまでは表示なし）
+      if (eq.charm >= 5 && optionalFound.hero_overlay_circlet)
+        layers.push(`<img class="layer layer-front" src="${optionalFound.hero_overlay_circlet.path}" alt="" onerror="this.remove()">`);
+      // 武器★2以上は属性色の粒子が舞う（★3は多め・大きめ）
+      if (wRank >= 2 && pose !== "think" && pose !== "hurt") {
+        const spots = [[72, 16, 15], [86, 34, 12], [62, 6, 11], [90, 54, 14], [56, 24, 10]];
+        const n = wRank >= 3 ? spots.length : 3;
+        for (let i = 0; i < n; i++) {
+          const [x, y, s] = spots[i];
+          const size = wRank >= 3 ? s + 5 : s;
+          layers.push(`<span class="hero-particle" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;animation-delay:${(i * 0.32).toFixed(2)}s;"></span>`);
+        }
       }
-      layers.push(`<img class="layer layer-base" src="${base}" alt="ゆうしゃ" onerror="assetImgError(this)">`);
-      if (pose === "idle" && capeBack && capeFront)
-        layers.push(`<img class="layer layer-front" src="${capeFront.path}" alt="" onerror="this.remove()">`);
-      if (pose === "idle" && eq.stone >= 1 && optionalFound.hero_overlay_gem)
-        layers.push(`<img class="layer layer-front" src="${optionalFound.hero_overlay_gem.path}" alt="" onerror="this.remove()">`);
-      return `<div class="hero-stack">${layers.join("")}<span class="asset-fallback" hidden>${renderHeroSvg(dan)}</span></div>`;
+      const poseCls = pose === "walk" ? " pose-walk" : pose === "joy" ? " pose-joy" : "";
+      return `<div class="hero-stack${rankCls}${poseCls}" ${stackStyle}>${layers.join("")}<span class="asset-fallback" hidden>${renderHeroSvg(dan)}</span></div>`;
     }
     function fairyHtml(pose) {
       if (pose === "idle" && optionalFound.anim_fairy_float && optionalFound.anim_fairy_float.frames > 1) {
@@ -1355,14 +1459,23 @@
     /* =========================================================================
        2. 豪華データ駆動SVGレンダラー（主人公装備変化・斬撃・モンスター・宝箱）
        ========================================================================= */
+    // 画像が読めないときのフォールバック。閾値・見た目は画像版と同期する：
+    // 武器は入手直後から属性デザイン（1のだんは枝→Lv3で緑魔剣）、進化ランクで豪華に。
+    // まほう石Lv1=盾宝石 / Lv3=背後の輪 / Lv5=足元魔法陣。
+    // お守りLv1=ペンダント+肩当て / Lv3=属性マント / Lv5=金マント+サークレット。
     function renderHeroSvg(dan) {
       const d = DUNGEONS[dan];
       const eq = save.items[dan] || { weapon: 0, stone: 0, charm: 0 };
-      const wLv = eq.weapon;
-      const sLv = eq.stone;
-      const cLv = eq.charm;
+      const wLv = eq.weapon, sLv = eq.stone, cLv = eq.charm;
+      const wRank = equipRank(wLv);
 
-      // 1) まほう石 Lv3以上：背後の属性魔法陣リング
+      const floorCircle = sLv >= 5
+        ? `<g opacity="0.9">
+             <ellipse cx="76" cy="142" rx="52" ry="13" fill="none" stroke="${d.color}" stroke-width="3"/>
+             <ellipse cx="76" cy="142" rx="40" ry="9" fill="none" stroke="${d.subColor}" stroke-width="2" stroke-dasharray="6 4"/>
+             <polygon points="76,131 96,148 56,148" fill="none" stroke="${d.glowColor}" stroke-width="1.8"/>
+           </g>`
+        : "";
       const magicRing = sLv >= 3
         ? `<g opacity="0.88">
              <circle cx="80" cy="86" r="64" fill="none" stroke="${d.color}" stroke-width="3" stroke-dasharray="10 6"/>
@@ -1371,79 +1484,75 @@
            </g>`
         : "";
 
-      // 2) お守り Lv1以上：豪華マント＆肩当て／Lv3以上：金の王冠サークレット
-      const cape = cLv >= 1
-        ? `<path d="M52,76 L34,136 L108,136 L94,76 Z" fill="${cLv >= 3 ? d.color : "#dc2626"}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+      const cape = cLv >= 3
+        ? `<path d="M52,76 L34,136 L108,136 L94,76 Z" fill="${cLv >= 5 ? "#f59e0b" : d.color}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
            <path d="M56,78 L44,132 L62,132 Z" fill="#fff" fill-opacity="0.22"/>`
-        : `<path d="M56,80 L48,124 L92,124 L86,80 Z" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>`;
-
+        : "";
       const shoulderArmor = cLv >= 1
-        ? `<ellipse cx="55" cy="80" rx="12" ry="8" fill="${cLv >= 3 ? "#facc15" : "#94a3b8"}" stroke="#1e293b" stroke-width="3"/>
-           <ellipse cx="93" cy="80" rx="12" ry="8" fill="${cLv >= 3 ? "#facc15" : "#94a3b8"}" stroke="#1e293b" stroke-width="3"/>`
+        ? `<ellipse cx="55" cy="80" rx="12" ry="8" fill="${cLv >= 5 ? "#facc15" : "#94a3b8"}" stroke="${cLv >= 3 ? d.color : "#1e293b"}" stroke-width="3"/>
+           <ellipse cx="93" cy="80" rx="12" ry="8" fill="${cLv >= 5 ? "#facc15" : "#94a3b8"}" stroke="${cLv >= 3 ? d.color : "#1e293b"}" stroke-width="3"/>`
+        : "";
+      const circlet = cLv >= 5
+        ? `<path d="M53,40 Q74,28 95,40" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+           <polygon points="74,34 79,41 74,48 69,41" fill="${d.color}" stroke="#fef08a" stroke-width="1.8"/>`
+        : "";
+      const pendant = (cLv >= 1 && cLv < 5)
+        ? `<path d="M64,78 Q74,92 84,78" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+           <polygon points="74,88 80,96 74,104 68,96" fill="${d.color}" stroke="#fef08a" stroke-width="2"/>`
         : "";
 
-      const crown = cLv >= 3
-        ? `<polygon points="56,34 62,18 74,28 86,18 92,34" fill="#facc15" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
-           <circle cx="74" cy="28" r="3" fill="${d.color}"/>`
-        : "";
-
-      // 3) ぶき：Lv0木のぼう / Lv1-2はがねの剣 / Lv3-4属性魔剣 / Lv5+オーラ聖剣
       let weaponSvg = "";
       if (wLv === 0) {
         weaponSvg = `<rect x="114" y="42" width="8" height="72" rx="4" transform="rotate(16 118 78)" fill="#a16207" stroke="#1e293b" stroke-width="3"/>`;
-      } else if (wLv <= 2) {
+      } else if (dan === 1 && wLv < 3) {
+        // そよかぜの枝（★1）。★2強化で緑魔剣に進化する
         weaponSvg = `<g transform="rotate(16 118 78)">
-          <polygon points="118,22 125,34 123,88 113,88 111,34" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
-          <rect x="106" y="88" width="24" height="7" rx="3" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
-          <rect x="114" y="95" width="8" height="16" rx="2" fill="#78350f" stroke="#1e293b" stroke-width="2.5"/>
-        </g>`;
-      } else if (wLv <= 4) {
-        weaponSvg = `<g transform="rotate(16 118 78)">
-          <polygon points="118,14 128,30 125,88 111,88 108,30" fill="${d.color}" stroke="#1e293b" stroke-width="3"/>
-          <polygon points="118,20 122,32 120,82 116,82 114,32" fill="#fff" fill-opacity="0.55"/>
-          <rect x="103" y="88" width="30" height="8" rx="4" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
-          <rect x="114" y="96" width="8" height="17" rx="2" fill="#1e293b"/>
+          <rect x="113" y="30" width="9" height="84" rx="4" fill="#92400e" stroke="#1e293b" stroke-width="3"/>
+          <ellipse cx="130" cy="38" rx="9" ry="5" transform="rotate(-30 130 38)" fill="#22c55e" stroke="#166534" stroke-width="2"/>
+          <ellipse cx="104" cy="52" rx="8" ry="4.5" transform="rotate(24 104 52)" fill="#4ade80" stroke="#166534" stroke-width="2"/>
+          <ellipse cx="129" cy="66" rx="8" ry="4.5" transform="rotate(-18 129 66)" fill="#22c55e" stroke="#166534" stroke-width="2"/>
         </g>`;
       } else {
+        // 属性剣。★1=片手剣+柄の宝石 / ★2=長く太く紋様ライン / ★3=黄金のつば+オーラ
+        const tipY = wRank >= 3 ? 8 : wRank >= 2 ? 14 : 22;
+        const halfW = wRank >= 3 ? 12 : wRank >= 2 ? 10 : 7;
         weaponSvg = `<g transform="rotate(16 118 78)">
-          <ellipse cx="118" cy="54" rx="18" ry="48" fill="${d.glowColor}" opacity="0.65"/>
-          <polygon points="118,8 130,28 126,88 110,88 106,28" fill="${d.color}" stroke="#fff" stroke-width="2.5"/>
-          <polygon points="118,14 123,30 121,84 115,84 113,30" fill="#fef08a"/>
-          <path d="M100,88 L118,80 L136,88 L130,96 L106,96 Z" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
-          <rect x="114" y="96" width="8" height="18" rx="2" fill="#1e293b"/>
+          ${wRank >= 3 ? `<ellipse cx="118" cy="54" rx="19" ry="50" fill="${d.glowColor}" opacity="0.65"/>
+          <circle cx="100" cy="30" r="3.5" fill="${d.glowColor}"/><circle cx="136" cy="48" r="3" fill="${d.glowColor}"/>
+          <circle cx="103" cy="72" r="2.6" fill="#fff"/>` : ""}
+          <polygon points="118,${tipY} ${118 + halfW},${tipY + 16} ${118 + halfW - 3},88 ${118 - halfW + 3},88 ${118 - halfW},${tipY + 16}" fill="${d.color}" stroke="#1e293b" stroke-width="3"/>
+          <polygon points="118,${tipY + 7} ${118 + halfW - 4},${tipY + 18} ${118 + halfW - 6},82 ${118 - halfW + 6},82 ${118 - halfW + 4},${tipY + 18}" fill="#fff" fill-opacity="0.5"/>
+          ${wRank >= 2 ? `<path d="M118,${tipY + 12} L118,80" stroke="${d.glowColor}" stroke-width="3" stroke-linecap="round"/>` : ""}
+          ${wRank >= 3
+            ? `<path d="M100,88 L118,80 L136,88 L130,96 L106,96 Z" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>`
+            : `<rect x="${118 - halfW - 5}" y="88" width="${(halfW + 5) * 2}" height="7" rx="3" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>`}
+          <rect x="114" y="95" width="8" height="16" rx="2" fill="#78350f" stroke="#1e293b" stroke-width="2.5"/>
+          <circle cx="118" cy="103" r="3.4" fill="${d.color}" stroke="#fef08a" stroke-width="1.6"/>
         </g>`;
       }
 
-      // 4) まほう石 Lv1以上：胸と盾に属性宝石
-      const chestGem = sLv >= 1
-        ? `<polygon points="74,84 80,92 74,100 68,92" fill="${d.color}" stroke="#fff" stroke-width="1.8"/>`
-        : "";
       const shieldGem = sLv >= 1
-        ? `<polygon points="44,94 50,103 44,112 38,103" fill="${d.color}" stroke="#fef08a" stroke-width="2"/>`
+        ? `<polygon points="44,92 51,103 44,114 37,103" fill="${d.color}" stroke="#fef08a" stroke-width="2"/>`
         : `<circle cx="44" cy="103" r="5" fill="#94a3b8"/>`;
 
       return `<svg viewBox="0 0 160 160" width="100%" height="100%" aria-hidden="true">
         <ellipse cx="76" cy="144" rx="40" ry="8" fill="rgba(15,23,42,0.35)"/>
+        ${floorCircle}
         ${magicRing}
         ${cape}
-        <!-- 胴体・よろい -->
-        <rect x="56" y="76" width="36" height="42" rx="10" fill="${wLv >= 3 ? "#f8fafc" : "#cbd5e1"}" stroke="#1e293b" stroke-width="3.5"/>
-        ${chestGem}
-        <!-- 足 -->
+        <rect x="56" y="76" width="36" height="42" rx="10" fill="${wRank >= 2 ? "#f8fafc" : "#cbd5e1"}" stroke="#1e293b" stroke-width="3.5"/>
+        ${pendant}
         <rect x="58" y="116" width="13" height="22" rx="5" fill="#334155" stroke="#1e293b" stroke-width="3"/>
         <rect x="77" y="116" width="13" height="22" rx="5" fill="#334155" stroke="#1e293b" stroke-width="3"/>
-        <!-- 盾（左手側） -->
         <path d="M30,84 L58,84 L58,108 Q44,124 30,108 Z" fill="${sLv >= 1 ? "#1e293b" : "#64748b"}" stroke="${sLv >= 1 ? d.subColor : "#1e293b"}" stroke-width="3.5"/>
         ${shieldGem}
         ${shoulderArmor}
-        <!-- 頭部・ヘアスタイル -->
         <circle cx="74" cy="52" r="23" fill="#fde68a" stroke="#1e293b" stroke-width="3.5"/>
         <path d="M51,48 Q54,24 76,26 Q98,26 97,50 Q90,36 76,38 Q62,36 51,48 Z" fill="#334155" stroke="#1e293b" stroke-width="3"/>
-        <!-- 目 -->
         <circle cx="67" cy="54" r="3.5" fill="#1e293b"/>
         <circle cx="83" cy="54" r="3.5" fill="#1e293b"/>
         <path d="M71,64 Q75,68 80,64" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-        ${crown}
+        ${circlet}
         ${weaponSvg}
       </svg>`;
     }
@@ -1534,12 +1643,12 @@
       ["銀河", "ぎんが"], ["星屑", "ほしくず"], ["王者", "おうじゃ"], ["若葉", "わかば"],
       ["星くず", "ほしくず"], ["剣", "けん"], ["石", "いし"], ["証", "あかし"]
     ];
+    // 1パスで置換する（「魔剣」に「まけん」と「けん」が二重に付くのを防ぐ）
+    const RUBY_MAP = Object.fromEntries(RUBY_WORDS);
+    const RUBY_RE = new RegExp(
+      RUBY_WORDS.map(([w]) => w).sort((a, b) => b.length - a.length).join("|"), "g");
     function rubyText(str) {
-      let out = String(str);
-      for (const [word, yomi] of RUBY_WORDS) {
-        out = out.split(word).join(`<ruby>${word}<rt>${yomi}</rt></ruby>`);
-      }
-      return out;
+      return String(str).replace(RUBY_RE, w => `<ruby>${w}<rt>${RUBY_MAP[w]}</rt></ruby>`);
     }
 
     function createDefaultSave() {
@@ -1621,16 +1730,16 @@
 
     function getWeaponAtkInfo(dan) {
       const lv = save.items[dan].weapon;
-      let maxOther = 0;
+      let maxOther = 0, assistDan = 0;
       for (let d = 1; d <= 9; d++) {
-        if (d !== dan && save.items[d].weapon > maxOther) maxOther = save.items[d].weapon;
+        if (d !== dan && save.items[d].weapon > maxOther) { maxOther = save.items[d].weapon; assistDan = d; }
       }
       const assistBonus = Math.min(12, maxOther * 2);
       const ownAtk = lv >= 1 ? 10 + (lv * 6) : 10;
       const assistAtk = 10 + assistBonus;
       // 自段の武器を手に入れても他段おたすけ補正より弱くならない（大きい方を採用）
       const atk = Math.max(ownAtk, assistAtk);
-      return { atk, ownAtk, assistAtk, isAssist: assistAtk > ownAtk, assistBonus, lv };
+      return { atk, ownAtk, assistAtk, isAssist: assistAtk > ownAtk, assistBonus, lv, assistDan, assistLv: maxOther };
     }
     // ボスを倒すのに必要な武器Lvの目安（他の装備は今のままとして計算）
     function recommendedWeaponLv(dan) {
@@ -1992,45 +2101,58 @@
       const cLv = save.items[currentDan].charm;
       const totalLv = wInfo.lv + sLv + cLv;
 
-      // 主人公の見た目＆ランク表示（装備がそろうと金装備の全身絵、重ね絵スロットがあればそちら優先）
+      // 主人公の見た目＆ランク表示（装備の進化がそのまま見た目に反映される）
       const prepStage = document.getElementById("prep-hero-stage");
       applyBg(prepStage, `assets/bg/bg_dungeon${currentDan}.webp`, "radial-gradient(circle at center, #334155 0%, #0f172a 100%)");
-      const useGoldFull = totalLv >= 12 && !optionalFound.hero_overlay_cape_gold;
-      prepStage.innerHTML = heroStackHtml(currentDan, useGoldFull ? "gold" : "idle");
-      animateSprite(prepStage, 8, { once: true });
-      const rankLabel = totalLv >= 12 ? `👑 ${d.attrKana}の でんせつのゆうしゃ` : totalLv >= 6 ? `⚔️ ${d.attrKana}の じょうきゅうぼうけんしゃ` : totalLv >= 1 ? `🛡️ ${d.attrKana}の ぼうけんしゃ` : "🌱 みならい ぼうけんしゃ";
-      document.getElementById("prep-hero-rank").textContent = rankLabel;
+      prepStage.innerHTML = heroStackHtml(currentDan, "idle");
+      const heroRankLabel = totalLv >= 12 ? `👑 ${d.attrKana}の でんせつのゆうしゃ` : totalLv >= 6 ? `⚔️ ${d.attrKana}の じょうきゅうぼうけんしゃ` : totalLv >= 1 ? `🛡️ ${d.attrKana}の ぼうけんしゃ` : "🌱 みならい ぼうけんしゃ";
+      document.getElementById("prep-hero-rank").textContent = heroRankLabel;
 
+      // サマリーは実際に見えている装備だけを、実アイテム名＋Lv＋進化ランクで表示する
       const gearTexts = [];
-      gearTexts.push(wInfo.lv >= 5 ? "✨ オーラ聖剣" : wInfo.lv >= 3 ? `⚔️ ${d.attrKana}の まけん` : wInfo.lv >= 1 ? "🗡️ はがねの剣" : "🪵 木のぼう");
-      if (sLv >= 3) gearTexts.push("🔮 属性魔法陣");
+      gearTexts.push(wInfo.lv >= 1
+        ? `⚔️ ${weaponName(currentDan, wInfo.lv)} Lv.${wInfo.lv}（${rankLabel(wInfo.lv)}）`
+        : "🪵 木のぼう");
+      if (sLv >= 5) gearTexts.push(optionalFound.hero_overlay_magic_circle ? "🔮 宝石の盾＋足元魔法陣" : "🔮 宝石の盾＋魔法の輪");
+      else if (sLv >= 3) gearTexts.push("🔮 宝石の盾＋魔法の輪");
       else if (sLv >= 1) gearTexts.push("💎 宝石の盾");
-      if (cLv >= 3) gearTexts.push("👑 金の王冠＋豪華マント");
-      else if (cLv >= 1) gearTexts.push("🧣 肩当て＋豪華マント");
+      if (cLv >= 1) {
+        const charmParts = [`🧿 ${d.items.charm} Lv.${cLv}`];
+        if (optionalFound.hero_overlay_shoulder) charmParts.push("肩当て");
+        if (cLv >= 5) charmParts.push("金マント");
+        else if (cLv >= 3) charmParts.push(`${d.attrKana}のマント`);
+        if (cLv >= 5 && optionalFound.hero_overlay_circlet) charmParts.push("金のサークレット");
+        gearTexts.push(charmParts.join("＋"));
+      }
       document.getElementById("prep-hero-gear-summary").innerHTML = `いまのそうび：${rubyText(gearTexts.join(" ／ "))}`;
 
+      const lvPill = (lv) => `<span class="equip-lv ${lv ? "" : "empty"}">${lv ? `Lv.${lv} ★${equipRank(lv)}` : "みしょじ"}</span>`;
+      const assistName = wInfo.assistDan ? weaponName(wInfo.assistDan, wInfo.assistLv) : "";
+      const weaponDesc = wInfo.lv >= 1
+        ? `${rankLabel(wInfo.lv)} ／ ぶきの力 +${wInfo.ownAtk}${wInfo.isAssist ? `（おたすけで +${wInfo.atk}）` : ""}`
+        : (wInfo.isAssist
+          ? `おたすけ：${assistName} Lv.${wInfo.assistLv} の力 +${wInfo.atk}（きほん +10）`
+          : "きほんぶき こうげき力 +10（あつめるとアップ！）");
       document.getElementById("prep-equip-list").innerHTML = `
         <div class="equip-item">
           <div class="equip-icon" style="background:#fee2e2;">${itemHtml(currentDan, "weapon")}</div>
           <div class="equip-info">
-            <div class="equip-name"><span>${rubyText(d.items.weapon)}</span><span class="equip-lv ${wInfo.lv ? "" : "empty"}">${wInfo.lv ? "Lv." + wInfo.lv : "みしょじ"}</span></div>
-            <div class="equip-desc">${wInfo.lv
-              ? (wInfo.isAssist ? `ぶきの力 +${wInfo.ownAtk}（他段おたすけで +${wInfo.atk} になってるよ）` : `ぶきの力 +${wInfo.atk}`)
-              : (wInfo.isAssist ? `きほんの力 +10＋他段おたすけ(+${wInfo.assistBonus})` : "きほんぶき こうげき力 +10（あつめるとアップ！）")}</div>
+            <div class="equip-name"><span>${rubyText(weaponName(currentDan, wInfo.lv))}${wInfo.lv ? ` Lv.${wInfo.lv}（${rankLabel(wInfo.lv)}）` : ""}</span>${lvPill(wInfo.lv)}</div>
+            <div class="equip-desc">${rubyText(weaponDesc)}</div>
           </div>
         </div>
         <div class="equip-item">
           <div class="equip-icon" style="background:#e0f2fe;">${itemHtml(currentDan, "stone")}</div>
           <div class="equip-info">
-            <div class="equip-name"><span>${rubyText(d.items.stone)}</span><span class="equip-lv ${sLv ? "" : "empty"}">${sLv ? "Lv." + sLv : "みしょじ"}</span></div>
-            <div class="equip-desc">まほう${rubyText("石")}ばいりつ ×${getStoneMult(currentDan).toFixed(2)}（100ダメージが ${Math.round(100 * getStoneMult(currentDan))}くらいに なるよ）</div>
+            <div class="equip-name"><span>${rubyText(d.items.stone)}${sLv ? ` Lv.${sLv}（${rankLabel(sLv)}）` : ""}</span>${lvPill(sLv)}</div>
+            <div class="equip-desc">${sLv ? `${rankLabel(sLv)} ／ ` : ""}まほう${rubyText("石")}ばいりつ ×${getStoneMult(currentDan).toFixed(2)}（100ダメージが ${Math.round(100 * getStoneMult(currentDan))}くらい）</div>
           </div>
         </div>
         <div class="equip-item">
           <div class="equip-icon" style="background:#fef3c7;">${itemHtml(currentDan, "charm")}</div>
           <div class="equip-info">
-            <div class="equip-name"><span>${rubyText(d.items.charm)}</span><span class="equip-lv ${cLv ? "" : "empty"}">${cLv ? "Lv." + cLv : "みしょじ"}</span></div>
-            <div class="equip-desc">ひらめきアタック（表なし1ぱつ）×${getHiramekiMult(currentDan).toFixed(2)}（100ダメージが ${Math.round(100 * getHiramekiMult(currentDan))}くらいに なるよ）</div>
+            <div class="equip-name"><span>${rubyText(d.items.charm)}${cLv ? ` Lv.${cLv}（${rankLabel(cLv)}）` : ""}</span>${lvPill(cLv)}</div>
+            <div class="equip-desc">${cLv ? `${rankLabel(cLv)} ／ ` : ""}ひらめきアタック（表なし1ぱつ）×${getHiramekiMult(currentDan).toFixed(2)}（100ダメージが ${Math.round(100 * getHiramekiMult(currentDan))}くらい）</div>
           </div>
         </div>
       `;
@@ -2678,15 +2800,21 @@
           if (afterLv > beforeLv) setTimeout(() => playSfx("levelup"), 850);
           const isNew = beforeLv === 0;
           const slotPrefix = entry.slot === "weapon" ? "w" : entry.slot === "stone" ? "s" : "c";
+          // 表示名は開封後のLvで決める（1のだん武器はLv3で枝→緑魔剣に進化する）
+          const rewardName = itemDisplayName(entry.dan, entry.slot, afterLv);
+          const rankUp = equipRank(afterLv) > equipRank(beforeLv);
+          const evolveNote = entry.dan === 1 && entry.slot === "weapon" && beforeLv < 3 && afterLv >= 3
+            ? "枝が 緑魔剣に しんかした！"
+            : rankUp ? `${rankLabel(afterLv)}に しんか！` : "";
           card.innerHTML = `
             <div class="reward-reveal">
               <span class="chest-img-wrap"><span class="chest-glow">${fxHtml("fx_chest_glow", "assets/fx/fx_heal_single.webp", "")}</span>${chestHtml(entry.tier, true)}<span class="chest-glow">${fxHtml("fx_sparkle", "assets/fx/fx_heal_single.webp", "")}</span></span>
               <img class="banner-img-sm" src="assets/extra/banner_levelup.webp" alt="レベルアップ" onerror="this.remove()">
               <span class="reward-tag ${isNew ? "new" : "up"}">${isNew ? "NEW! てにいれた！" : "パワーアップ！"}</span>
               <div class="reward-item-wrap">${itemHtml(entry.dan, entry.slot)}</div>
-              <div style="font-size:1.12rem;font-weight:900;">${rubyText(entry.itemName)}</div>
+              <div style="font-size:1.12rem;font-weight:900;">${rubyText(rewardName)} Lv.${afterLv}（${rankLabel(afterLv)}）</div>
               <div class="levelup-fx" style="width:120px;height:60px;margin:-6px auto 0;">${fxHtml("fx_levelup", "assets/fx/fx_heal_single.webp", "")}</div>
-              <div class="levelup-text">${isNew ? `Lv.${afterLv} になった！` : `Lv.${beforeLv} → Lv.${afterLv} (+${afterLv - beforeLv})`}</div>
+              <div class="levelup-text">${isNew ? `Lv.${afterLv} になった！` : `Lv.${beforeLv} → Lv.${afterLv} (+${afterLv - beforeLv})`}${evolveNote ? `<br>${evolveNote}` : ""}</div>
             </div>
           `;
           // 開封エフェクトは1回だけ再生し、終わったら消す（宝箱が繰り返し開かない）

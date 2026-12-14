@@ -42,11 +42,11 @@
 
 | 置き場所 | 用途 | 無い間の代替 |
 |---|---|---|
-| `assets/hero/hero_overlay_cape_red.webp` | お守りLv1〜2のマント重ね絵 | なし（全身絵のみ） |
-| `assets/hero/hero_overlay_cape_gold.webp` | お守りLv3以上の金マント重ね絵 | そうび合計Lv12以上で金装備全身絵 |
+| `assets/hero/hero_overlay_cape_red.webp` | 属性マントの元絵（布だけ段の属性色に色替えして使用） | なし（全身絵のみ） |
+| `assets/hero/hero_overlay_cape_gold.webp` | お守りLv5以上の金マント重ね絵 | 属性マントのまま |
 | `assets/hero/hero_overlay_magic_ring.webp` | まほう石Lv3以上の背後魔法陣 | なし |
-| `assets/hero/hero_overlay_gem.webp` | まほう石Lv1以上の胸・盾の宝石 | なし |
-| `assets/hero/hero_weapon_magic.webp` | ぶきLv3〜4の属性魔剣（待機ポーズ） | 段別武器差分 `hero_weapon_dan{段}` |
+| `assets/hero/hero_overlay_gem.webp` | まほう石Lv1以上の盾宝石の元絵（宝石だけ属性色に色替え） | なし |
+| `assets/hero/hero_weapon_magic.webp` | 1のだん武器Lv3以上の緑魔剣（待機ポーズ） | 枝のまま |
 | `assets/fairy/fairy_think.webp` | 妖精の考えるポーズ（誤答・たしかめ） | `fairy_idle` |
 | `assets/ui/ui_icon_flame.webp` | 炎アイコン（ぜんりょく） | 絵文字 🔥 |
 | `assets/ui/ui_icon_chart.webp` | グラフアイコン（実力よそく） | 絵文字 📊 |
@@ -60,6 +60,10 @@
 | `assets/anim/anim_hero_walk.webp` | 主人公歩行シート | `hero_walk` 静止画 |
 | `assets/anim/anim_hero_attack.webp` | 主人公攻撃シート | `hero_attack` 静止画 |
 | `assets/anim/anim_fairy_float.webp` | 妖精浮遊シート | 静止画＋CSSの膨らみ |
+| `assets/anim/anim_hero_attack_dan{段}.webp` | 段別攻撃シート9枚（装備込みの姿で振る） | 装備絵＋踏み込み＋属性色斬撃 |
+| `assets/hero/hero_overlay_circlet.webp` | お守りLv5以上の金のサークレット | 表示なし |
+| `assets/hero/hero_overlay_shoulder.webp` | お守りLv1以上の肩当て | 表示なし |
+| `assets/hero/hero_overlay_magic_circle.webp` | まほう石Lv5以上の足元魔法陣（白〜灰色で色替え前提） | 背後の輪を強く発光 |
 
 スプライトシートは横1列（縦長シートは縦1列）を想定し、フレーム数は画像の縦横比から自動判定する。
 重ね絵（overlay）は `hero_idle` と同じ位置合わせの透過画像を想定し、そのまま重ねて表示する。
@@ -70,8 +74,34 @@
 「前レイヤー（襟・留め具・肩口）」に切り分け
 （`hero_overlay_cape_{red,gold}_{back,front}.webp`）、
 描画順を「マント後 → 主人公本体 → マント前」にしている。
-魔法の輪は背後、宝石ブローチは前面。マント素材を差し替えたら
+魔法の輪は背後、盾の宝石・ペンダントは前面。マント素材を差し替えたら
 切り分けスクリプトと `tools/update-optional-manifest.py` を再実行すること。
+
+## 装備の見た目と進化（2026-12-15）
+
+入手したアイテム・装備中のアイテム・主人公の見た目を一致させるため、
+汎用のはがね剣・聖剣への差し替えを廃止し、入手した瞬間からその段の
+属性デザインになる。進化ランクは Lv1〜2=★1覚醒 / Lv3〜4=★2強化 /
+Lv5+=★3真の力で、武器は発光・粒子・オーラの強さで段階を表す
+（刀身の形状変化は全身絵では作れないため）。
+
+- 武器: 1のだんは最初は「そよかぜの枝」、Lv3（★2）で緑魔剣に進化。
+  他段は Lv1 から段別武器絵。攻撃は段別攻撃シートが届くまで
+  装備絵＋踏み込み＋属性色斬撃で表し、初期装備に戻らない。
+  歩行・よろこびも装備絵＋動き、考える・被弾は表情ポーズ絵＋重ね絵。
+- まほう石: Lv1で既存の丸盾に属性宝石、Lv3で背後に魔法の輪、
+  Lv5で足元魔法陣（スロット待ちの間は輪を強く発光）。
+- お守り: Lv1でペンダント（アイテム画像を胸元に重ねる）＋肩当て（スロット待ち）、
+  Lv3で属性マント、Lv5で金マント＋金のサークレット（スロット待ち）。
+- 属性マントと盾宝石は、元絵の布／宝石だけを段の属性色相へ移した派生素材
+  （`hero_overlay_cape_dan{段}_{back,front}.webp` / `hero_overlay_gem_dan{段}.webp`、
+  金の装飾は元の色のまま）。生成は `tools/recolor-cape-gem.py`。
+- テキストは実アイテム名＋Lv＋進化ランクで統一。おたすけ補正は
+  未所持なら「おたすけ：〇〇 Lv.X の力」、所持済みで補正が強い場合は
+  実アイテム名を主表示にして「（おたすけで +N）」を併記する。
+- Gemini追加生成の基準画像（装備込み待機絵の合成）は
+  `tools/make-hero-reference.py` で生成し、制作者の作業領域
+  `your_files/kuku-rpg-hero-reference/` に段別PNGとZIPを置いている。
 
 ## 開発メモ
 
