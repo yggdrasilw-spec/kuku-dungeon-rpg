@@ -64,6 +64,15 @@
 スプライトシートは横1列（縦長シートは縦1列）を想定し、フレーム数は画像の縦横比から自動判定する。
 重ね絵（overlay）は `hero_idle` と同じ位置合わせの透過画像を想定し、そのまま重ねて表示する。
 
+マント（cape_red / cape_gold）は一枚絵のままでは前後どちらに置いても破綻する
+（前面だと背中の布が体を覆い、背面だと襟・留め具が胴に隠れる）ため、
+`tools/split-cape-layers.py` で「後レイヤー（背中の大きな布）」と
+「前レイヤー（襟・留め具・肩口）」に切り分け
+（`hero_overlay_cape_{red,gold}_{back,front}.webp`）、
+描画順を「マント後 → 主人公本体 → マント前」にしている。
+魔法の輪は背後、宝石ブローチは前面。マント素材を差し替えたら
+切り分けスクリプトと `tools/update-optional-manifest.py` を再実行すること。
+
 ## 開発メモ
 
 - 検証: `NODE_PATH=<playwrightのあるnode_modules> node verify/verify.cjs`

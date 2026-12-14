@@ -1036,6 +1036,10 @@
     const OPTIONAL_ASSETS = {
       hero_overlay_cape_red:  "assets/hero/hero_overlay_cape_red.webp",
       hero_overlay_cape_gold: "assets/hero/hero_overlay_cape_gold.webp",
+      hero_overlay_cape_red_back:   "assets/hero/hero_overlay_cape_red_back.webp",
+      hero_overlay_cape_red_front:  "assets/hero/hero_overlay_cape_red_front.webp",
+      hero_overlay_cape_gold_back:  "assets/hero/hero_overlay_cape_gold_back.webp",
+      hero_overlay_cape_gold_front: "assets/hero/hero_overlay_cape_gold_front.webp",
       hero_overlay_magic_ring:"assets/hero/hero_overlay_magic_ring.webp",
       hero_overlay_gem:       "assets/hero/hero_overlay_gem.webp",
       hero_weapon_magic:      "assets/hero/hero_weapon_magic.webp",
@@ -1232,17 +1236,25 @@
       else if (pose === "gold") base = "assets/hero/hero_equip_gold_full.webp";
       else base = heroBasePath(dan);
       const layers = [];
+      // マントは前後2レイヤーに切り分けて描く（tools/split-cape-layers.py）。
+      // 背中の大きな布は本体の後ろ、襟・留め具・肩口は本体の前。
+      // 一枚絵のまま前後どちらに置いても破綻するため。切り分け素材が無い場合は
+      // 従来どおり一枚絵を背後に置く。
+      const capeKind = eq.charm >= 3 ? "gold" : eq.charm >= 1 ? "red" : null;
+      const capeBack = capeKind && optionalFound[`hero_overlay_cape_${capeKind}_back`];
+      const capeFront = capeKind && optionalFound[`hero_overlay_cape_${capeKind}_front`];
+      const capeWhole = capeKind && optionalFound[`hero_overlay_cape_${capeKind}`];
       if (pose === "idle") {
-        // マントは背後に描く（前面だと体を覆って「装備した」ように見えない）。
-        // 金マントの毛皮の襟は肩口から覗くので背面配置でも自然。留め具は胴に隠れる。
-        if (eq.charm >= 3 && optionalFound.hero_overlay_cape_gold)
-          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_cape_gold.path}" alt="" onerror="this.remove()">`);
-        else if (eq.charm >= 1 && optionalFound.hero_overlay_cape_red)
-          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_cape_red.path}" alt="" onerror="this.remove()">`);
+        if (capeBack && capeFront)
+          layers.push(`<img class="layer layer-back" src="${capeBack.path}" alt="" onerror="this.remove()">`);
+        else if (capeWhole)
+          layers.push(`<img class="layer layer-back" src="${capeWhole.path}" alt="" onerror="this.remove()">`);
         if (eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
           layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
       }
       layers.push(`<img class="layer layer-base" src="${base}" alt="ゆうしゃ" onerror="assetImgError(this)">`);
+      if (pose === "idle" && capeBack && capeFront)
+        layers.push(`<img class="layer layer-front" src="${capeFront.path}" alt="" onerror="this.remove()">`);
       if (pose === "idle" && eq.stone >= 1 && optionalFound.hero_overlay_gem)
         layers.push(`<img class="layer layer-front" src="${optionalFound.hero_overlay_gem.path}" alt="" onerror="this.remove()">`);
       return `<div class="hero-stack">${layers.join("")}<span class="asset-fallback" hidden>${renderHeroSvg(dan)}</span></div>`;

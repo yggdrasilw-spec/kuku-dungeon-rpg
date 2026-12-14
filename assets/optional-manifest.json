@@ -11,6 +11,26 @@
       "h": 512
     },
     {
+      "path": "assets/hero/hero_overlay_cape_red_back.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_cape_red_front.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_cape_gold_back.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "path": "assets/hero/hero_overlay_cape_gold_front.webp",
+      "w": 512,
+      "h": 512
+    },
+    {
       "path": "assets/hero/hero_overlay_magic_ring.webp",
       "w": 512,
       "h": 512
