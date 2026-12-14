@@ -1301,14 +1301,19 @@
     function equipRank(lv) { return lv >= 5 ? 3 : lv >= 3 ? 2 : lv >= 1 ? 1 : 0; }
     const RANK_LABELS = { 1: "★1 覚醒", 2: "★2 強化", 3: "★3 真の力" };
     function rankLabel(lv) { const r = equipRank(lv); return r ? RANK_LABELS[r] : ""; }
-    // 武器の表示名。1のだんは最初は枝、★2強化（Lv3）で緑魔剣に進化する
-    function weaponName(dan, lv) {
-      if (lv < 1) return "木のぼう";
+    // その段の固有武器（アイテム）の名前。未所持（Lv0）でもアイテム欄には
+    // この名前を出す。1のだんは最初は枝、★2強化（Lv3）で緑魔剣に進化する
+    function weaponItemName(dan, lv) {
       if (dan === 1) return lv >= 3 ? "そよかぜの魔剣" : "そよかぜの枝";
       return DUNGEONS[dan].items.weapon;
     }
+    // いま手に持っている武器の名前（未所持の間は基本武器の木のぼう）
+    function weaponName(dan, lv) {
+      if (lv < 1) return "木のぼう";
+      return weaponItemName(dan, lv);
+    }
     function itemDisplayName(dan, slot, lv) {
-      return slot === "weapon" ? weaponName(dan, lv) : DUNGEONS[dan].items[slot];
+      return slot === "weapon" ? weaponItemName(dan, lv) : DUNGEONS[dan].items[slot];
     }
 
     // 主人公の見た目：入手した瞬間からその段の属性デザインになり、
@@ -2212,13 +2217,13 @@
       const weaponDesc = wInfo.lv >= 1
         ? `${rankLabel(wInfo.lv)} ／ ぶきの力 +${wInfo.ownAtk}${wInfo.isAssist ? `（おたすけで +${wInfo.atk}）` : ""}`
         : (wInfo.isAssist
-          ? `おたすけ：${assistName} Lv.${wInfo.assistLv} の力 +${wInfo.atk}（きほん +10）`
-          : "きほんぶき こうげき力 +10（あつめるとアップ！）");
+          ? `まだ もっていないよ。おたすけ：${assistName} Lv.${wInfo.assistLv} の力 +${wInfo.atk}（きほん +10）`
+          : "まだ もっていないよ。いまは きほんぶき こうげき力 +10（あつめるとアップ！）");
       document.getElementById("prep-equip-list").innerHTML = `
         <div class="equip-item">
           <div class="equip-icon" style="background:#fee2e2;">${itemHtml(currentDan, "weapon")}</div>
           <div class="equip-info">
-            <div class="equip-name"><span>${rubyText(weaponName(currentDan, wInfo.lv))}${wInfo.lv ? ` Lv.${wInfo.lv}（${rankLabel(wInfo.lv)}）` : ""}</span>${lvPill(wInfo.lv)}</div>
+            <div class="equip-name"><span>${rubyText(weaponItemName(currentDan, wInfo.lv))}${wInfo.lv ? ` Lv.${wInfo.lv}（${rankLabel(wInfo.lv)}）` : ""}</span>${lvPill(wInfo.lv)}</div>
             <div class="equip-desc">${rubyText(weaponDesc)}</div>
           </div>
         </div>
