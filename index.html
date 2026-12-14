@@ -571,6 +571,10 @@
       background-size: cover; background-position: center; }
     .hero-stack { position: relative; width: 100%; height: 100%; }
     .hero-stack .layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    /* 重ね絵の前後: マント・魔法の輪は本体の背後、宝石ブローチは前面 */
+    .hero-stack .layer-back { z-index: 1; }
+    .hero-stack .layer-base { z-index: 2; }
+    .hero-stack .layer-front { z-index: 3; }
     .prep-fairy { width: 62px; height: 62px; flex-shrink: 0; align-self: flex-end; }
     .equip-icon { width: 46px; height: 46px; overflow: hidden; }
     .equip-item { padding: 5px 12px; }
@@ -1228,17 +1232,19 @@
       else if (pose === "gold") base = "assets/hero/hero_equip_gold_full.webp";
       else base = heroBasePath(dan);
       const layers = [];
-      if (pose === "idle" && eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
-        layers.push(`<img class="layer" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
-      layers.push(`<img class="layer" src="${base}" alt="ゆうしゃ" onerror="assetImgError(this)">`);
       if (pose === "idle") {
+        // マントは背後に描く（前面だと体を覆って「装備した」ように見えない）。
+        // 金マントの毛皮の襟は肩口から覗くので背面配置でも自然。留め具は胴に隠れる。
         if (eq.charm >= 3 && optionalFound.hero_overlay_cape_gold)
-          layers.push(`<img class="layer" src="${optionalFound.hero_overlay_cape_gold.path}" alt="" onerror="this.remove()">`);
+          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_cape_gold.path}" alt="" onerror="this.remove()">`);
         else if (eq.charm >= 1 && optionalFound.hero_overlay_cape_red)
-          layers.push(`<img class="layer" src="${optionalFound.hero_overlay_cape_red.path}" alt="" onerror="this.remove()">`);
-        if (eq.stone >= 1 && optionalFound.hero_overlay_gem)
-          layers.push(`<img class="layer" src="${optionalFound.hero_overlay_gem.path}" alt="" onerror="this.remove()">`);
+          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_cape_red.path}" alt="" onerror="this.remove()">`);
+        if (eq.stone >= 3 && optionalFound.hero_overlay_magic_ring)
+          layers.push(`<img class="layer layer-back" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
       }
+      layers.push(`<img class="layer layer-base" src="${base}" alt="ゆうしゃ" onerror="assetImgError(this)">`);
+      if (pose === "idle" && eq.stone >= 1 && optionalFound.hero_overlay_gem)
+        layers.push(`<img class="layer layer-front" src="${optionalFound.hero_overlay_gem.path}" alt="" onerror="this.remove()">`);
       return `<div class="hero-stack">${layers.join("")}<span class="asset-fallback" hidden>${renderHeroSvg(dan)}</span></div>`;
     }
     function fairyHtml(pose) {
