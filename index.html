@@ -576,6 +576,8 @@
     .hero-stack .layer-back { z-index: 1; }
     .hero-stack .layer-base { z-index: 2; }
     .hero-stack .layer-front { z-index: 3; }
+    /* 攻撃シートの頭部レイヤー: マントの襟・留め具より前面（顔は最前面） */
+    .hero-stack .layer-head { z-index: 4; }
     /* 段別武器絵はトリミング済みで主人公が大きく描かれているため、
        待機絵（512px画布）の大きさ・位置に合わせて重ね絵と位置を揃える */
     .hero-stack .layer-base-dan { transform: translate(3.5%, -1%) scale(0.93); }
@@ -1119,6 +1121,17 @@
       anim_hero_attack_dan7:  "assets/anim/anim_hero_attack_dan7.webp",
       anim_hero_attack_dan8:  "assets/anim/anim_hero_attack_dan8.webp",
       anim_hero_attack_dan9:  "assets/anim/anim_hero_attack_dan9.webp",
+      // 頭部レイヤー＝本体シートから切り出した髪・顔・バンダナ。
+      // マント前（襟・留め具）の上に重ね、留め具を顔の後ろに回す。
+      anim_hero_attack_dan1_head: "assets/anim/anim_hero_attack_dan1_head.webp",
+      anim_hero_attack_dan2_head: "assets/anim/anim_hero_attack_dan2_head.webp",
+      anim_hero_attack_dan3_head: "assets/anim/anim_hero_attack_dan3_head.webp",
+      anim_hero_attack_dan4_head: "assets/anim/anim_hero_attack_dan4_head.webp",
+      anim_hero_attack_dan5_head: "assets/anim/anim_hero_attack_dan5_head.webp",
+      anim_hero_attack_dan6_head: "assets/anim/anim_hero_attack_dan6_head.webp",
+      anim_hero_attack_dan7_head: "assets/anim/anim_hero_attack_dan7_head.webp",
+      anim_hero_attack_dan8_head: "assets/anim/anim_hero_attack_dan8_head.webp",
+      anim_hero_attack_dan9_head: "assets/anim/anim_hero_attack_dan9_head.webp",
       // マント攻撃シート＝マントレイヤー（本体と同期再生。前後2枚）。
       // 属性マントは赤で生成された1組を tools/recolor-cape-gem.py で
       // 段別に色替えした派生シートを置く。金マントは1組のみ。
@@ -1347,6 +1360,10 @@
               atk.push(`<img class="layer layer-back${eq.stone >= 5 && !optionalFound.hero_overlay_magic_circle ? " layer-ring-strong" : ""}" src="${optionalFound.hero_overlay_magic_ring.path}" alt="" onerror="this.remove()">`);
             atk.push(sheetLayer(danSheet, "layer-base"));
             if (capeFront) atk.push(sheetLayer(capeFront, "layer-front"));
+            // 頭部レイヤーを最前面に：襟・留め具は顔より下にあるので
+            // 顔の後ろ・体の前という前後関係にする（マントなしでは不要）
+            const headSheet = capeFront ? optionalFound[`anim_hero_attack_dan${dan}_head`] : null;
+            if (headSheet) atk.push(sheetLayer(headSheet, "layer-head"));
             if (wRank >= 2) {
               const spots = [[72, 16, 15], [86, 34, 12], [62, 6, 11], [90, 54, 14], [56, 24, 10]];
               const n = wRank >= 3 ? spots.length : 3;

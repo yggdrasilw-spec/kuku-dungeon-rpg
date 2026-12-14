@@ -166,6 +166,11 @@
       "h": 256
     },
     {
+      "path": "assets/anim/anim_hero_attack_dan1_head.webp",
+      "w": 1536,
+      "h": 256
+    },
+    {
       "path": "assets/anim/anim_cape_dan1_back.webp",
       "w": 1536,
       "h": 256

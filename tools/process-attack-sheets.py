@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""レイヤー方式の攻撃シート（Gemini生成、白背景RGB）をスロット用に整形する。
+"""レイヤー方式の攻撃シート（Gemini生成）をスロット用に整形する。
 
-入力（引数で渡す。省略時は ~/workspace/user/files の試作5枚）:
+入力（引数で渡す。省略時は incoming/attack1 の透過版試作5枚）:
   body        1段本体攻撃シート（緑魔剣＋丸盾、横6フレーム）
   cape_attr_back / cape_attr_front   属性マント（赤）前後シート
   cape_gold_back / cape_gold_front   金マント前後シート
 
 処理:
-  - 白背景を距離ベースで透過化（白かぶり除去つき）
+  - 透過PNGはそのまま使う（半透明の斬撃等を保持）。白背景RGBの
+    場合のみ距離ベースで透過化（白かぶり除去つき）
+  - 本体シートから頭部レイヤー（髪・顔・バンダナ）を切り出す。
+    描画順「マント後→本体→マント前→頭部」で、襟・留め具が
+    顔の後ろ・体の前に来るようにするため
   - 小さな分離破片を除去（マント前シートの破片等）
   - フレームを256px角×6に整形（1536x256 webp。既存anim/fxシートと同仕様で、
     マニフェストの w/h からフレーム数6と判定される）
@@ -29,14 +33,14 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 ANIM = ROOT / "assets" / "anim"
-SRC = Path.home() / "workspace" / "user" / "files"
+SRC = Path.home() / "workspace" / "kuku-rpg-assets" / "incoming" / "attack1"
 
 DEFAULTS = {
-    "body": SRC / "1000028524_6_55rj.png",
-    "cape_attr_back": SRC / "1000028525_5_8qvx.png",
-    "cape_attr_front": SRC / "1000028526_4_7l7w.png",
-    "cape_gold_back": SRC / "1000028527_3_siss.png",
-    "cape_gold_front": SRC / "1000028528_2_xkh0.png",
+    "body": SRC / "1797274406897.png",
+    "cape_attr_back": SRC / "1797274419434.png",
+    "cape_attr_front": SRC / "1797274424373.png",
+    "cape_gold_back": SRC / "1797274430283.png",
+    "cape_gold_front": SRC / "1797274435533.png",
 }
 # シートごとの縦配置: "native"=等倍で上寄せ / "stretch"=フレーム高へ伸ばす
 VMODE = {
@@ -51,6 +55,16 @@ MIN_COMPONENT = {"body": 12}
 TARGET_HUE = {1: 160, 2: 199, 3: 0, 4: 142, 5: 38, 6: 189, 7: 48, 8: 258, 9: 330}
 FRAMES = 6
 CELL = 256
+
+
+def load_sheet(path):
+    """透過が実在すればそのまま、無ければ白背景を透過化する。"""
+    im = Image.open(path)
+    if im.mode in ("RGBA", "LA") or "transparency" in im.info:
+        rgba = im.convert("RGBA")
+        if np.asarray(rgba)[..., 3].min() < 250:
+            return rgba
+    return alphaize(path)
 
 
 def alphaize(path):
@@ -119,32 +133,75 @@ def recolor_red_cloth(im, target_deg):
     return Image.fromarray(out, "RGBA")
 
 
+def extract_head(body_sheet):
+    """本体シート（256px角×6）から頭部レイヤーを切り出す。
+
+    フレームごとに肌色の最大成分＝顔を検出し、顔の範囲から頭部の
+    切り出し範囲を決める。下端はあご下を通る曲線（中央で深く、
+    両端で浅く）で、首・スカーフ・留め具は含めない。切り出した
+    ピクセルは本体と同一なので、マントなしで重ねても見た目は変わらず、
+    マント前レイヤーの上に重ねると襟・留め具だけが顔の後ろに回る。
+    残り8段の本体シート（同じ体の動き）にも同じ手順が使える。
+    """
+    arr = np.asarray(body_sheet).astype(np.int32)
+    out = np.zeros_like(arr)
+    for i in range(FRAMES):
+        fr = arr[:, i * CELL:(i + 1) * CELL]
+        r, g, b, a = fr[..., 0], fr[..., 1], fr[..., 2], fr[..., 3]
+        skin = (a > 200) & (r > 180) & (g > 110) & (g < 215) & (b > 70) & (b < 190) & (r - g > 25)
+        skin[CELL // 2:, :] = False          # 顔は上半分にある
+        skin[:, :CELL // 5] = False
+        skin[:, CELL * 7 // 10:] = False     # 振り上げた手・剣を除く
+        lab, n = ndimage.label(skin)
+        if n == 0:
+            raise SystemExit(f"frame {i}: 顔（肌色成分）が検出できない")
+        k = 1 + int(np.argmax([(lab == j).sum() for j in range(1, n + 1)]))
+        ys, xs = np.where(lab == k)
+        fx0, fx1, fy1 = xs.min(), xs.max(), ys.max()   # 顔の左右とあご下
+        fw = fx1 - fx0
+        x0 = max(0, fx0 - int(fw * 0.85))    # バンダナの結び目・髪の左端まで
+        x1 = min(CELL, fx1 + int(fw * 0.28)) # 髪の右端まで（剣は含めない）
+        cx = (fx0 + fx1) / 2
+        for x in range(x0, x1):
+            t = abs(x - cx) / max(1.0, (x1 - x0) / 2)
+            y_bottom = int(fy1 + 5 - 16 * t * t)  # あご下の曲線
+            out[:max(0, y_bottom), i * CELL + x] = fr[:max(0, y_bottom), x]
+        print(f"  head frame {i}: face x{fx0}-{fx1} chin y{fy1} -> cut x{x0}-{x1}")
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
+
 def main():
     paths = dict(DEFAULTS)
+    dan = 1
     for arg in sys.argv[1:]:
         key, _, val = arg.partition("=")
-        if key not in paths or not val:
-            sys.exit(f"unknown arg: {arg} (keys: {', '.join(paths)})")
-        paths[key] = Path(val).expanduser()
+        if key == "dan" and val.isdigit():
+            dan = int(val)
+        elif key in paths and val:
+            paths[key] = Path(val).expanduser()
+        else:
+            sys.exit(f"unknown arg: {arg} (keys: {', '.join(paths)}, dan)")
 
     sheets = {}
     for key, path in paths.items():
-        im = alphaize(path)
+        im = load_sheet(path)
         im, removed = clean_fragments(im, MIN_COMPONENT.get(key, 200))
         sheets[key] = normalize(im, VMODE[key])
         print(f"{key}: {path.name} -> 1536x256 vmode={VMODE[key]}"
               + (f" removed fragments {removed}" if removed else ""))
 
     ANIM.mkdir(parents=True, exist_ok=True)
-    sheets["body"].save(ANIM / "anim_hero_attack_dan1.webp", quality=90, method=6)
+    sheets["body"].save(ANIM / f"anim_hero_attack_dan{dan}.webp", quality=90, method=6)
+    extract_head(sheets["body"]).save(
+        ANIM / f"anim_hero_attack_dan{dan}_head.webp", quality=90, method=6)
     sheets["cape_gold_back"].save(ANIM / "anim_cape_gold_back.webp", quality=90, method=6)
     sheets["cape_gold_front"].save(ANIM / "anim_cape_gold_front.webp", quality=90, method=6)
-    for dan, hue in TARGET_HUE.items():
+    for d, hue in TARGET_HUE.items():
         recolor_red_cloth(sheets["cape_attr_back"], hue).save(
-            ANIM / f"anim_cape_dan{dan}_back.webp", quality=90, method=6)
+            ANIM / f"anim_cape_dan{d}_back.webp", quality=90, method=6)
         recolor_red_cloth(sheets["cape_attr_front"], hue).save(
-            ANIM / f"anim_cape_dan{dan}_front.webp", quality=90, method=6)
-    print("saved: anim_hero_attack_dan1, anim_cape_gold_{back,front}, "
+            ANIM / f"anim_cape_dan{d}_front.webp", quality=90, method=6)
+    print(f"saved: anim_hero_attack_dan{dan} (+_head), anim_cape_gold_{{back,front}}, "
           "anim_cape_dan1..9_{back,front}")
 
 
