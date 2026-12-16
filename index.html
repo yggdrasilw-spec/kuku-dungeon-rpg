@@ -830,6 +830,35 @@
     }
     .audio-toggle.off { filter: grayscale(1); opacity: 0.55; }
   </style>
+<style>
+@media (max-width: 620px) and (orientation: portrait) {
+  html, body { height: auto; min-height: 100%; overflow: auto; }
+  #stage-wrap { position: relative; display: block; }
+  #stage, #app, #app .screen, #app #screen-battle {
+    width: 100%; height: auto; min-height: 100dvh; max-height: none; transform: none !important;
+  }
+  #stage { overflow: visible; }
+  #screen-title { min-height: 100dvh; }
+  #screen-title .title-bg { object-fit: contain; object-position: center 30%; }
+  #screen-title .title-actions { inset: auto 8px 10%; }
+  #stage .audio-toggles { left: auto !important; right: 8px; top: 8px !important; }
+  #stage .home-header, #stage .status-bar, #stage .prep-header { flex-wrap: wrap; }
+  #stage .home-header, #stage .battle-top, #stage .prep-header { padding-right: 100px; }
+  #stage .dungeon-grid, #stage .equip-grid, #stage .course-grid, #stage .prep-body { grid-template-columns: minmax(0, 1fr); }
+  #stage .battle-body { flex-direction: column; }
+  #stage .prep-layout { grid-template-columns: 1fr; }
+  #stage .dungeon-grid { grid-template-rows: none; }
+  #stage .battle-stage { min-height: 230px; }
+  #stage .hero-svg-box, #stage .enemy-svg-box { width: 108px; height: 108px; }
+  #stage .enemy-svg-box.boss-size { width: 124px; height: 124px; }
+  #stage #kuku-panel { display: none; width: 100%; max-height: 500px; flex: none; }
+  #stage #kuku-panel.open { display: flex; }
+  #stage .boss-hud { max-width: calc(100% - 24px); }
+  #stage .choice-btn, #stage #btn-start { min-height: 44px; }
+  #stage .choices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #stage .modal-overlay { position: fixed; }
+}
+</style>
 </head>
 <body>
   <div id="stage-wrap"><div id="stage" data-screen="screen-title">
@@ -837,9 +866,10 @@
     <!-- ⓪ タイトル画面 -->
     <section id="screen-title" class="screen active">
       <img class="title-bg" src="assets/bg/bg_title.webp" alt="くくダンジョンRPG" fetchpriority="high" onerror="this.style.display='none'">
-      <div class="title-actions">
+      <div class="title-actions" id="title-actions">
         <button id="btn-start" class="btn-start">▶ スタート</button>
         <div class="title-note">九九で たたかう ぼうけんに しゅっぱつ！</div>
+      <span data-edu-feedback="edu-app-149" data-edu-title="くくダンジョンRPG" data-edu-version="20261216-1"></span>
       </div>
     </section>
 
@@ -3020,5 +3050,6 @@
     if (window.requestIdleCallback) requestIdleCallback(probeOptionalAssets, { timeout: 3000 });
     else setTimeout(probeOptionalAssets, 800);
   </script>
+<script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>
 </html>
