@@ -869,7 +869,7 @@
       <div class="title-actions" id="title-actions">
         <button id="btn-start" class="btn-start">▶ スタート</button>
         <div class="title-note">九九で たたかう ぼうけんに しゅっぱつ！</div>
-      <span data-edu-feedback="edu-app-149" data-edu-title="くくダンジョンRPG" data-edu-version="20261216-1"></span>
+      <span data-edu-feedback="edu-app-149" data-edu-title="くくダンジョンRPG" data-edu-version="portfolio-review4-219d83f8e" data-edu-teacher-review="portfolio-149"></span>
       </div>
     </section>
 
@@ -3050,6 +3050,16 @@
     if (window.requestIdleCallback) requestIdleCallback(probeOptionalAssets, { timeout: 3000 });
     else setTimeout(probeOptionalAssets, 800);
   </script>
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const el = selector => document.querySelector(selector);
+  const unit = el(".screen.active")?.id;
+  const unitId = ["screen-title", "screen-home", "screen-prep", "screen-battle", "screen-result"].includes(unit) ? unit : undefined;
+  return {state: unit === 'screen-battle' ? "question" : "entry", unit: unitId};
+};
+// edu-teacher-adapter:end
+</script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>
 </html>
